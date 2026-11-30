@@ -2,14 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from './firebase'
 import { apiFetch } from './api'
+import { useAuth } from './auth'
 
 type Mode = 'login' | 'signup'
 
-type Props = {
-  onRegistering: (registering: boolean) => void
-}
-
-export default function AuthForm({ onRegistering }: Props) {
+export default function AuthForm() {
+  const { setRegistering } = useAuth()
   const [mode, setMode] = useState<Mode>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -20,7 +18,6 @@ export default function AuthForm({ onRegistering }: Props) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-
     if (mode === 'signup' && name.trim() === '') {
       setError('名前を入力してください')
       return
@@ -29,58 +26,52 @@ export default function AuthForm({ onRegistering }: Props) {
     setLoading(true)
     try {
       if (mode === 'signup') {
-        // 登録中は、App が /me を見に行かないようにする(保存が終わる前に見に行くと「未登録」になるため)
-        onRegistering(true)
+        // 登録中は /me を見に行かない(保存が終わる前に見に行くと「未登録」になるため)
+        setRegistering(true)
         await createUserWithEmailAndPassword(auth, email, password)
-        await apiFetch('/users', {
-          method: 'POST',
-          body: JSON.stringify({ name: name.trim() }),
-        })
+        await apiFetch('/users', { method: 'POST', body: JSON.stringify({ name: name.trim() }) })
       } else {
         await signInWithEmailAndPassword(auth, email, password)
       }
     } catch (err) {
       setError(toMessage(err))
     } finally {
-      onRegistering(false)
+      setRegistering(false)
       setLoading(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 12 }}>
-      <h2>{mode === 'login' ? 'ログイン' : '会員登録'}</h2>
+    <form onSubmit={handleSubmit} className="form">
+      <h2 style={{ margin: 0 }}>{mode === 'login' ? 'ログイン' : '会員登録'}</h2>
 
       {mode === 'signup' && (
-        <label style={{ display: 'grid', gap: 4 }}>
+        <label>
           名前
           <input value={name} onChange={(e) => setName(e.target.value)} />
         </label>
       )}
-
-      <label style={{ display: 'grid', gap: 4 }}>
+      <label>
         メールアドレス
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
-
-      <label style={{ display: 'grid', gap: 4 }}>
+      <label>
         パスワード(6文字以上)
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </label>
 
-      {error && <p style={{ color: 'tomato', margin: 0 }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
 
       <button type="submit" disabled={loading}>
         {loading ? '送信中...' : mode === 'login' ? 'ログイン' : '登録する'}
       </button>
-
       <button
         type="button"
         onClick={() => {
           setMode(mode === 'login' ? 'signup' : 'login')
           setError('')
         }}
-        style={{ background: 'none', border: 'none', color: '#7aa7ff', cursor: 'pointer' }}
+        style={{ background: 'none', border: 'none', color: '#7aa7ff' }}
       >
         {mode === 'login' ? 'アカウントを作る' : 'ログインに戻る'}
       </button>
@@ -105,7 +96,6 @@ function toMessage(err: unknown): string {
     case 'auth/too-many-requests':
       return '試行回数が多すぎます。しばらく待ってからお試しください'
   }
-  // Go から返ってきたエラー(ApiError)は、そのメッセージを出す
   if (err instanceof Error && err.message) return err.message
   return 'エラーが発生しました'
 }

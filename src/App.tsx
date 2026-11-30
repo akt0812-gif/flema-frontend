@@ -1,71 +1,64 @@
-import { useEffect, useState } from 'react'
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
-import { auth } from './firebase'
-import { apiFetch } from './api'
-import type { AppUser } from './types'
-import AuthForm from './AuthForm'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from './auth'
+import ItemListPage from './pages/ItemListPage'
+import ItemDetailPage from './pages/ItemDetailPage'
+import SellPage from './pages/SellPage'
+import LoginPage from './pages/LoginPage'
 
-function App() {
-  const [user, setUser] = useState<User | null>(null)
-  const [checking, setChecking] = useState(true)
-  const [registering, setRegistering] = useState(false)
-  const [profile, setProfile] = useState<AppUser | null>(null)
-  const [profileError, setProfileError] = useState('')
+function Header() {
+  const { user, profile, logout } = useAuth()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const [q, setQ] = useState(params.get('q') ?? '')
 
-  // ログイン状態が変わるたびに呼ばれる
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
-      setUser(u)
-      setChecking(false)
-    })
-    return unsubscribe
-  }, [])
-
-  // ログインしたら、DB に保存された自分の情報を取ってくる
-  useEffect(() => {
-    if (!user || registering) return
-    let cancelled = false
-    apiFetch<AppUser>('/me')
-      .then((p) => {
-        if (!cancelled) {
-          setProfile(p)
-          setProfileError('')
-        }
-      })
-      .catch((e: Error) => {
-        if (!cancelled) setProfileError(e.message)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [user, registering])
-
-  const handleLogout = async () => {
-    setProfile(null)
-    setProfileError('')
-    await signOut(auth)
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault()
+    const t = q.trim()
+    navigate(t ? `/?q=${encodeURIComponent(t)}` : '/')
   }
 
-  if (checking) return <p>読み込み中...</p>
-
-  // 別のアカウントに切り替えたときに、前の人の情報を出さないようにする
-  const myProfile = profile && user && profile.id === user.uid ? profile : null
-
   return (
-    <div style={{ maxWidth: 420, margin: '40px auto', padding: '0 16px' }}>
-      <h1>flema</h1>
-      {user ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {registering && <p>登録しています...</p>}
-          {myProfile && <p>ようこそ、{myProfile.name} さん</p>}
-          {profileError && <p style={{ color: 'tomato' }}>{profileError}</p>}
-          <button onClick={handleLogout}>ログアウト</button>
-        </div>
-      ) : (
-        <AuthForm onRegistering={setRegistering} />
-      )}
-    </div>
+    <header className="header">
+      <Link to="/" className="logo">flema</Link>
+      <form className="search" onSubmit={handleSearch}>
+        <input type="search" placeholder="なにをお探しですか?" value={q} onChange={(e) => setQ(e.target.value)} />
+      </form>
+      <nav className="nav">
+        {user ? (
+          <>
+            <span className="muted">{profile?.name ?? ''}</span>
+            <button onClick={() => logout()}>ログアウト</button>
+          </>
+        ) : (
+          <Link to="/login">ログイン</Link>
+        )}
+        <Link to="/sell" className="sell-button">出品</Link>
+      </nav>
+    </header>
   )
 }
 
-export default App
+// ログインしていなければ、ログイン画面へ送る
+function RequireLogin({ children }: { children: ReactNode }) {
+  const { user, checking } = useAuth()
+  const location = useLocation()
+  if (checking) return <p className="container">読み込み中...</p>
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  return <>{children}</>
+}
+
+export default function App() {
+  return (
+    <>
+      <Header />
+      <Routes>
+        <Route path="/" element={<ItemListPage />} />
+        <Route path="/items/:id" element={<ItemDetailPage />} />
+        <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<p className="container">ページが見つかりません</p>} />
+      </Routes>
+    </>
+  )
+}
