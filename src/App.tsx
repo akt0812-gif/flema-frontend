@@ -5,6 +5,7 @@ import ItemListPage from './pages/ItemListPage'
 import ItemDetailPage from './pages/ItemDetailPage'
 import SellPage from './pages/SellPage'
 import LoginPage from './pages/LoginPage'
+import MyPage from './pages/MyPage'
 
 function Header() {
   const { user, profile, logout } = useAuth()
@@ -27,7 +28,7 @@ function Header() {
       <nav className="nav">
         {user ? (
           <>
-            <span className="muted">{profile?.name ?? ''}</span>
+            <Link to="/mypage" className="muted">{profile?.name ?? 'マイページ'}</Link>
             <button onClick={() => logout()}>ログアウト</button>
           </>
         ) : (
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/" element={<ItemListPage />} />
         <Route path="/items/:id" element={<ItemDetailPage />} />
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
+        <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<p className="container">ページが見つかりません</p>} />
       </Routes>
