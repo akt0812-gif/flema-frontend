@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import MessageSection from '../MessageSection'
+import TryOnModal from '../TryOnModal'
 import type { Item } from '../types'
 
 export default function ItemDetailPage() {
@@ -14,6 +15,7 @@ export default function ItemDetailPage() {
   const [buying, setBuying] = useState(false)
   const [buyError, setBuyError] = useState('')
   const [bought, setBought] = useState(false)
+  const [showTryOn, setShowTryOn] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -98,6 +100,21 @@ export default function ItemDetailPage() {
         {action}
         {buyError && <p className="error">{buyError}</p>}
 
+        {user ? (
+          <button
+            type="button"
+            onClick={() => setShowTryOn(true)}
+            style={{ background: 'transparent', borderColor: '#7aa7ff', color: '#7aa7ff', fontWeight: 600 }}
+          >
+            AI で試着する
+          </button>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>
+            <Link to="/login" state={{ from: location.pathname }} style={{ color: '#7aa7ff' }}>ログイン</Link>
+            すると、AI で試着できます
+          </p>
+        )}
+
         <p style={{ margin: 0 }}>
           サイズ: {item.size_label}
           {measures.length > 0 && <span className="muted">(実寸あり)</span>}
@@ -110,10 +127,11 @@ export default function ItemDetailPage() {
         {item.brand && <p style={{ margin: 0 }}>ブランド: {item.brand}</p>}
         <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{item.description}</p>
         <p className="muted" style={{ margin: 0 }}>出品者: {item.seller_name}</p>
-        <p className="muted" style={{ margin: 0 }}>試着は準備中です</p>
 
         <MessageSection item={item} />
       </div>
+
+      {showTryOn && <TryOnModal item={item} onClose={() => setShowTryOn(false)} />}
     </main>
   )
 }
