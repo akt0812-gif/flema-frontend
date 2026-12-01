@@ -2,9 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
+import { formatMeasure, sellerMeasures } from '../measures'
 import MessageSection from '../MessageSection'
+import SizeSection from '../SizeSection'
 import TryOnModal from '../TryOnModal'
-import type { Item } from '../types'
+import { CATEGORY_LABELS, type Item } from '../types'
 
 export default function ItemDetailPage() {
   const { id } = useParams()
@@ -78,14 +80,7 @@ export default function ItemDetailPage() {
     )
   }
 
-  const measures = (
-    [
-      ['着丈', item.length_cm],
-      ['身幅', item.width_cm],
-      ['肩幅', item.shoulder_cm],
-      ['袖丈', item.sleeve_cm],
-    ] as const
-  ).filter(([, v]) => v !== null)
+  const measures = sellerMeasures(item)
 
   return (
     <main className="container detail">
@@ -116,14 +111,15 @@ export default function ItemDetailPage() {
         )}
 
         <p style={{ margin: 0 }}>
-          サイズ: {item.size_label}
+          サイズ: {item.size_label}({CATEGORY_LABELS[item.category]})
           {measures.length > 0 && <span className="muted">(実寸あり)</span>}
         </p>
         {measures.length > 0 && (
-          <p className="muted" style={{ margin: 0 }}>
-            {measures.map(([label, v]) => `${label} ${v}cm`).join(' / ')}
-          </p>
+          <p className="muted" style={{ margin: 0 }}>{measures.map((m) => formatMeasure(m)).join(' / ')}</p>
         )}
+
+        <SizeSection item={item} />
+
         {item.brand && <p style={{ margin: 0 }}>ブランド: {item.brand}</p>}
         <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{item.description}</p>
         <p className="muted" style={{ margin: 0 }}>出品者: {item.seller_name}</p>
