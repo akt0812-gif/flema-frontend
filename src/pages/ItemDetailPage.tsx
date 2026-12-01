@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
+import MessageSection from '../MessageSection'
 import type { Item } from '../types'
 
 export default function ItemDetailPage() {
@@ -109,7 +110,9 @@ export default function ItemDetailPage() {
         {item.brand && <p style={{ margin: 0 }}>ブランド: {item.brand}</p>}
         <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{item.description}</p>
         <p className="muted" style={{ margin: 0 }}>出品者: {item.seller_name}</p>
-        <p className="muted">試着・質問は準備中です</p>
+        <p className="muted" style={{ margin: 0 }}>試着は準備中です</p>
+
+        <MessageSection item={item} />
       </div>
     </main>
   )
