@@ -1,0 +1,22 @@
+# push や Pull Request のたびに、GitHub が自動でテストとビルド(型チェック)を動かす
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: テスト
+        run: npm test
+      - name: ビルド(型チェック込み)
+        run: npm run build
