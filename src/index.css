@@ -397,3 +397,14 @@ button:disabled { opacity: 0.45; cursor: default; }
   .filter-price { flex-basis: 100%; }
   .filter-sort { margin-left: 0; }
 }
+/* ---------- AI のコーデ提案 ---------- */
+.outfit-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.outfit-list { display: grid; gap: 14px; }
+.outfit-card { gap: 12px; }
+.outfit-head { display: flex; align-items: center; gap: 10px; }
+.outfit-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.outfit-thumbs figure { display: grid; gap: 4px; margin: 0; }
+.outfit-thumbs img { width: 100%; aspect-ratio: 1; border-radius: var(--radius-s); object-fit: cover; background: var(--bg); }
+.outfit-thumbs figcaption { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.outfit-thumb-link:hover figcaption { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.outfit-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

@@ -31,7 +31,15 @@ async function toJpegBase64(blob: Blob, maxSize = 1280): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
 }
 
-export default function TryOnModal({ item, onClose }: { item: Item; onClose: () => void }) {
+export default function TryOnModal({
+  item,
+  initialExtras = [],
+  onClose,
+}: {
+  item: Item
+  initialExtras?: Item[] // AI のコーデ提案から開いたときに、最初から選んでおく服
+  onClose: () => void
+}) {
   const { user } = useAuth()
   const { has, add } = useCart()
   const { has: isLiked } = useLikes()
@@ -40,7 +48,7 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
   const [preview, setPreview] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [candidates, setCandidates] = useState<Item[] | null>(null)
-  const [extras, setExtras] = useState<Item[]>([])
+  const [extras, setExtras] = useState<Item[]>(initialExtras)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState('')

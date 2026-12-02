@@ -79,3 +79,11 @@ export type FitAdvice = {
 }
 
 export const SIZE_LABELS = ['S', 'M', 'L', 'XL', 'フリー'] as const
+
+export type OutfitSuggestion = {
+  title: string
+  reason: string
+  items: Item[] // 一緒に着る服(1〜2着)
+}
+
+export type OutfitStyle = 'auto' | 'clean' | 'casual'

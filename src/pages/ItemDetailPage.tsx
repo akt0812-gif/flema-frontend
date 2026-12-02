@@ -7,6 +7,7 @@ import { HeartIcon, SoldCorner } from '../ItemCard'
 import { useLikes } from '../likes'
 import { formatMeasure, sellerMeasures } from '../measures'
 import MessageSection from '../MessageSection'
+import OutfitSection from '../OutfitSection'
 import SizeSection from '../SizeSection'
 import TryOnModal from '../TryOnModal'
 import { CATEGORY_LABELS, type Item } from '../types'
@@ -22,7 +23,8 @@ export default function ItemDetailPage() {
   const [adding, setAdding] = useState(false)
   const [cartError, setCartError] = useState('')
   const [liking, setLiking] = useState(false)
-  const [showTryOn, setShowTryOn] = useState(false)
+  // 試着のポップアップ(null なら閉じている。中身は最初から選んでおく「一緒に着る服」)
+  const [tryOnExtras, setTryOnExtras] = useState<Item[] | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -141,7 +143,7 @@ export default function ItemDetailPage() {
           {action}
           {cartError && <p className="error">{cartError}</p>}
           {user ? (
-            <button type="button" className="btn btn-ai btn-block" onClick={() => setShowTryOn(true)}>
+            <button type="button" className="btn btn-ai btn-block" onClick={() => setTryOnExtras([])}>
               AI で試着する
             </button>
           ) : (
@@ -175,11 +177,19 @@ export default function ItemDetailPage() {
 
         <p className="description">{item.description}</p>
 
+        <OutfitSection item={item} onTryOn={(extras) => setTryOnExtras(extras)} />
         <SizeSection item={item} />
         <MessageSection item={item} />
       </div>
 
-      {showTryOn && <TryOnModal item={item} onClose={() => setShowTryOn(false)} />}
+      {tryOnExtras && (
+        <TryOnModal
+          key={tryOnExtras.map((g) => g.id).join(',')}
+          item={item}
+          initialExtras={tryOnExtras}
+          onClose={() => setTryOnExtras(null)}
+        />
+      )}
     </main>
   )
 }
