@@ -266,6 +266,38 @@ button:disabled { opacity: 0.45; cursor: default; }
 .image-placeholder { display: grid; place-items: center; padding: 12px; color: var(--muted); font-size: 0.9rem; text-align: center; }
 .generating { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.5; } }
+/* 一緒に着る服を選ぶ列 */
+.picker { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 6px; }
+.pick {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  width: 84px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-align: left;
+}
+.pick img, .pick-none {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  object-fit: cover;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.pick-none { display: grid; place-items: center; font-size: 0.85rem; }
+.pick[aria-pressed='true'] { color: var(--ink); font-weight: 600; }
+.pick[aria-pressed='true'] img, .pick[aria-pressed='true'] .pick-none { outline-color: var(--ai); }
+.pick-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 組み合わせの合計 */
+.combo { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--radius-m); background: var(--surface); font-size: 0.9rem; }
+.combo-total { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   .generating { animation: none; }

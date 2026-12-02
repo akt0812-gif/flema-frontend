@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from './api'
 import type { Item } from './types'
 
@@ -30,9 +31,27 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [agreed, setAgreed] = useState(false)
+  const [candidates, setCandidates] = useState<Item[] | null>(null)
+  const [extra, setExtra] = useState<Item | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState('')
+  const [resultExtra, setResultExtra] = useState<Item | null>(null)
+
+  // 一緒に着られる服(販売中で、この服以外)を読む
+  useEffect(() => {
+    let cancelled = false
+    apiFetch<Item[]>('/items')
+      .then((data) => {
+        if (!cancelled) setCandidates(data.filter((it) => it.status === 'on_sale' && it.id !== item.id))
+      })
+      .catch(() => {
+        if (!cancelled) setCandidates([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [item.id])
 
   // 選んだ写真のプレビューは、変えたときと閉じたときに片付ける
   useEffect(() => {
@@ -53,16 +72,25 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
   const personSrc = source === 'self' ? preview : MODELS[source].src
   const canStart = !loading && (source !== 'self' || (!!file && agreed))
 
+  const resetResult = () => {
+    setResult('')
+    setResultExtra(null)
+    setError('')
+  }
+
   const changeSource = (next: Source) => {
     setSource(next)
-    setResult('')
-    setError('')
+    resetResult()
+  }
+
+  const changeExtra = (next: Item | null) => {
+    setExtra(next)
+    resetResult()
   }
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null
-    setResult('')
-    setError('')
+    resetResult()
     if (f && f.size > MAX_FILE_BYTES) {
       setError('写真は20MB以下にしてください')
       return
@@ -73,8 +101,7 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
 
   const handleStart = async () => {
     setLoading(true)
-    setError('')
-    setResult('')
+    resetResult()
     try {
       let blob: Blob
       if (source === 'self') {
@@ -95,9 +122,10 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
 
       const data = await apiFetch<{ image: string; mime_type: string }>('/tryon', {
         method: 'POST',
-        body: JSON.stringify({ item_id: item.id, person_image: personImage }),
+        body: JSON.stringify({ item_id: item.id, extra_item_id: extra?.id ?? '', person_image: personImage }),
       })
       setResult(`data:${data.mime_type};base64,${data.image}`)
+      setResultExtra(extra)
     } catch (e) {
       setError((e as Error).message || '試着イメージを作れませんでした')
     } finally {
@@ -118,7 +146,9 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
           <button type="button" className="icon-button" onClick={onClose} disabled={loading} aria-label="閉じる">×</button>
         </div>
         <p className="muted" style={{ margin: 0 }}>
-          「{item.title}」を着たイメージを AI が作ります。15秒ほどかかります。
+          {extra
+            ? `「${item.title}」と「${extra.title}」を組み合わせて着たイメージを AI が作ります。20秒ほどかかります。`
+            : `「${item.title}」を着たイメージを AI が作ります。15秒ほどかかります。`}
         </p>
 
         <div className="segmented" role="group" aria-label="試着する人">
@@ -142,6 +172,36 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
           </div>
         )}
 
+        <div className="field">
+          <span>一緒に着る服(任意)</span>
+          {candidates === null ? (
+            <span className="hint">読み込み中…</span>
+          ) : candidates.length === 0 ? (
+            <span className="hint">組み合わせられる服は、まだありません</span>
+          ) : (
+            <div className="picker" role="group" aria-label="一緒に着る服">
+              <button type="button" className="pick" aria-pressed={extra === null} disabled={loading} onClick={() => changeExtra(null)}>
+                <span className="pick-none">なし</span>
+                <span className="pick-title">この服だけ</span>
+              </button>
+              {candidates.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="pick"
+                  aria-pressed={extra?.id === c.id}
+                  disabled={loading}
+                  onClick={() => changeExtra(c)}
+                  title={`${c.title} ¥${c.price.toLocaleString()}`}
+                >
+                  <img src={c.image_url} alt="" />
+                  <span className="pick-title">{c.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="compare">
           <figure>
             {personSrc ? (
@@ -162,6 +222,19 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
             <figcaption>試着イメージ</figcaption>
           </figure>
         </div>
+
+        {result && resultExtra && (
+          <div className="combo">
+            <span>
+              {item.title} ¥{item.price.toLocaleString()} +{' '}
+              <Link to={`/items/${resultExtra.id}`} className="text-link" onClick={onClose}>
+                {resultExtra.title}
+              </Link>{' '}
+              ¥{resultExtra.price.toLocaleString()}
+            </span>
+            <span className="combo-total">この組み合わせで ¥{(item.price + resultExtra.price).toLocaleString()}</span>
+          </div>
+        )}
 
         {error && <p className="error">{error}</p>}
         <p className="fine-print">AI が作ったイメージです。実際のサイズ感や色とは違うことがあります。</p>
