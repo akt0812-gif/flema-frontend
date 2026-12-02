@@ -385,3 +385,15 @@ button:disabled { opacity: 0.45; cursor: default; }
 .like-button.is-static { color: var(--muted); cursor: default; }
 /* 試着の候補: いいねした服の印 */
 .pick-liked { color: var(--accent); }
+/* ---------- 一覧の絞り込み・並べ替え ---------- */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+.filter-select { width: auto; padding: 8px 12px; font-size: 0.9rem; }
+.filter-sort { margin-left: auto; }
+.filter-price { flex: 0 1 260px; font-size: 0.9rem; }
+.filter-price input { padding: 8px 12px; }
+.filter-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+.result-count { margin: 0 0 14px; }
+@media (max-width: 760px) {
+  .filter-price { flex-basis: 100%; }
+  .filter-sort { margin-left: 0; }
+}
