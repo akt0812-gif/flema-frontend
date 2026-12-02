@@ -9,18 +9,18 @@ export default function LoginPage() {
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
-  if (checking) return <p className="container">読み込み中...</p>
+  if (checking) return <p className="container muted">読み込み中…</p>
   if (user && profile) return <Navigate to={from} replace />
   if (user && profileError) {
     return (
-      <main className="container">
+      <main className="container" style={{ maxWidth: 440 }}>
         <RegisterNameForm onDone={reloadProfile} />
       </main>
     )
   }
-  if (user) return <p className="container">読み込み中...</p>
+  if (user) return <p className="container muted">読み込み中…</p>
   return (
-    <main className="container" style={{ maxWidth: 420 }}>
+    <main className="container" style={{ maxWidth: 440 }}>
       <AuthForm />
     </main>
   )
@@ -47,14 +47,16 @@ function RegisterNameForm({ onDone }: { onDone: () => Promise<void> }) {
 
   return (
     <form onSubmit={handleSubmit} className="form">
-      <h2 style={{ margin: 0 }}>名前の登録</h2>
-      <p className="muted">アカウントの登録が途中で止まっていました。表示する名前を入力してください。</p>
+      <h1 className="page-title" style={{ marginBottom: 0 }}>名前の登録</h1>
+      <p className="muted" style={{ margin: 0 }}>アカウントの登録が途中で止まっていました。ほかの人に表示する名前を入力してください。</p>
       <label>
         名前
-        <input value={name} onChange={(e) => setName(e.target.value)} />
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} />
       </label>
       {error && <p className="error">{error}</p>}
-      <button type="submit" disabled={loading || name.trim() === ''}>登録する</button>
+      <button type="submit" className="btn btn-primary btn-block" disabled={loading || name.trim() === ''}>
+        登録する
+      </button>
     </form>
   )
 }

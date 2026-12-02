@@ -1,10 +1,23 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
+import ItemCard from '../ItemCard'
 import type { Item, Thread } from '../types'
 
 type Tab = 'selling' | 'purchased' | 'threads'
+
+const TABS: [Tab, string][] = [
+  ['selling', '出品した商品'],
+  ['purchased', '購入した商品'],
+  ['threads', 'やりとり'],
+]
+
+const EMPTY_TEXT: Record<Tab, string> = {
+  selling: 'まだ出品していません。右上の「出品」から服を出品できます。',
+  purchased: 'まだ購入していません。',
+  threads: 'まだやりとりはありません。商品の詳細から出品者に質問できます。',
+}
 
 export default function MyPage() {
   const { user, profile } = useAuth()
@@ -43,81 +56,57 @@ export default function MyPage() {
     setError('')
   }
 
-  const loading = !error && (tab === 'threads' ? !threads : !items)
+  const list = tab === 'threads' ? threads : items
+  const loading = !error && !list
 
   return (
     <main className="container">
-      <h2 style={{ marginTop: 0 }}>{profile ? `${profile.name} さんのマイページ` : 'マイページ'}</h2>
+      <h1 className="page-title">{profile ? `${profile.name} さんのマイページ` : 'マイページ'}</h1>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-        <TabButton active={tab === 'selling'} onClick={() => changeTab('selling')}>出品した商品</TabButton>
-        <TabButton active={tab === 'purchased'} onClick={() => changeTab('purchased')}>購入した商品</TabButton>
-        <TabButton active={tab === 'threads'} onClick={() => changeTab('threads')}>やりとり</TabButton>
+      <div className="segmented" role="group" aria-label="表示する一覧" style={{ marginBottom: 28 }}>
+        {TABS.map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => changeTab(key)}>
+            {label}
+          </button>
+        ))}
       </div>
 
       {error && <p className="error">{error}</p>}
-      {loading && <p>読み込み中...</p>}
+      {loading && <p className="muted">読み込み中…</p>}
+      {list && list.length === 0 && (
+        <div className="empty">
+          <p>{EMPTY_TEXT[tab]}</p>
+        </div>
+      )}
 
       {tab !== 'threads' && (
-        <>
-          {items && items.length === 0 && (
-            <p className="muted">{tab === 'selling' ? 'まだ出品していません' : 'まだ購入していません'}</p>
-          )}
-          <div className="grid">
-            {items?.map((item) => (
-              <Link key={item.id} to={`/items/${item.id}`} className="card">
-                <img src={item.image_url} alt={item.title} loading="lazy" />
-                {item.status === 'sold' && <span className="sold">SOLD</span>}
-                <div className="price">¥{item.price.toLocaleString()}</div>
-                <div className="card-title">{item.title}</div>
-              </Link>
-            ))}
-          </div>
-        </>
+        <div className="grid">
+          {items?.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
       )}
 
       {tab === 'threads' && (
-        <>
-          {threads && threads.length === 0 && <p className="muted">まだやりとりはありません</p>}
-          <div>
-            {threads?.map((t) => {
-              const iAmSeller = t.seller_id === user?.uid
-              const to = iAmSeller ? `/items/${t.item_id}?asker=${encodeURIComponent(t.asker_id)}` : `/items/${t.item_id}`
-              return (
-                <Link
-                  key={`${t.item_id}-${t.asker_id}`}
-                  to={to}
-                  style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #222' }}
-                >
-                  <img
-                    src={t.item_image_url}
-                    alt=""
-                    style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }}
-                  />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600 }}>{t.item_title}</div>
-                    <div className="muted">
-                      {iAmSeller ? `${t.asker_name} さんからの質問` : `出品者 ${t.seller_name} さんとのやりとり`}
-                    </div>
-                    <div className="card-title muted">{t.last_body}</div>
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        </>
+        <div>
+          {threads?.map((t) => {
+            const iAmSeller = t.seller_id === user?.uid
+            const to = iAmSeller ? `/items/${t.item_id}?asker=${encodeURIComponent(t.asker_id)}` : `/items/${t.item_id}`
+            return (
+              <Link key={`${t.item_id}-${t.asker_id}`} to={to} className="thread">
+                <img src={t.item_image_url} alt="" />
+                <div className="thread-body">
+                  <span className="thread-title">{t.item_title}</span>
+                  <span className="muted">
+                    {iAmSeller ? `${t.asker_name} さんからの質問` : `出品者 ${t.seller_name} さんとのやりとり`}
+                  </span>
+                  <span className="thread-last">{t.last_body}</span>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
       )}
     </main>
-  )
-}
-
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      style={active ? { background: '#f2f2f2', color: '#111', borderColor: '#f2f2f2' } : undefined}
-    >
-      {children}
-    </button>
   )
 }

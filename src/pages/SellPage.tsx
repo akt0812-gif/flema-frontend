@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { storage } from '../firebase'
@@ -27,8 +27,6 @@ const BOTTOM_FIELDS: [MeasureKey, string][] = [
   ['thigh_cm', 'もも周り'],
   ['hem_cm', '裾周り'],
 ]
-
-const activeStyle: CSSProperties = { background: '#f2f2f2', color: '#111', borderColor: '#f2f2f2' }
 
 export default function SellPage() {
   const { user } = useAuth()
@@ -127,39 +125,42 @@ export default function SellPage() {
 
   return (
     <main className="container">
+      <h1 className="page-title">服を出品する</h1>
       <form onSubmit={handleSubmit} className="form">
-        <h2 style={{ margin: 0 }}>商品を出品する</h2>
-
         <label>
-          商品の写真(5MB未満)
+          商品の写真
           <input type="file" accept="image/*" onChange={handleFileChange} />
+          <span className="hint">服全体が写った、明るい写真がおすすめです(5MB未満)</span>
         </label>
-        {preview && <img src={preview} alt="プレビュー" style={{ width: 200, borderRadius: 8 }} />}
+        {preview && <img src={preview} alt="選んだ写真" className="preview" />}
 
         <label>
           商品名
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} required />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="例: セミワイドタックスラックス" required />
         </label>
         <label>
           商品の説明
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={1000} required />
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={5}
+            maxLength={1000}
+            placeholder="着た回数、汚れやほつれの有無、サイズ感など"
+            required
+          />
         </label>
 
-        <div style={{ display: 'grid', gap: 4 }}>
+        <div className="field">
           <span>服の種類</span>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="segmented" role="group" aria-label="服の種類">
             {(['tops', 'bottoms'] as const).map((c) => (
-              <button key={c} type="button" onClick={() => setCategory(c)} style={category === c ? activeStyle : undefined}>
+              <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
                 {CATEGORY_LABELS[c]}
               </button>
             ))}
           </div>
         </div>
 
-        <label>
-          価格(円)
-          <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} min={300} max={9999999} required />
-        </label>
         <label>
           サイズ
           <select value={sizeLabel} onChange={(e) => setSizeLabel(e.target.value)} required>
@@ -174,54 +175,56 @@ export default function SellPage() {
           <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={50} />
         </label>
 
-        <button type="button" onClick={() => setShowDetail(!showDetail)} style={{ justifySelf: 'start' }}>
-          {showDetail ? '実寸を閉じる' : '実寸を詳しく入力する(任意)'}
-        </button>
+        <div className="field">
+          <span>実寸(任意)</span>
+          <button type="button" className="btn btn-small" style={{ justifySelf: 'start' }} onClick={() => setShowDetail(!showDetail)}>
+            {showDetail ? '実寸の入力を閉じる' : '実寸を入力する'}
+          </button>
+        </div>
         {showDetail && !category && <p className="muted" style={{ margin: 0 }}>先に「服の種類」を選んでください</p>}
         {showDetail && category === 'tops' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            {TOP_FIELDS.map(([key, label]) => measureInput(key, label))}
-          </div>
+          <div className="measure-grid">{TOP_FIELDS.map(([key, label]) => measureInput(key, label))}</div>
         )}
         {showDetail && category === 'bottoms' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 4 }}>
+          <div className="measure-grid">
+            <div className="field full">
               <span>ウエスト周り(cm)</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="range">
                 <input
                   type="number"
                   min={1}
                   max={300}
+                  aria-label="ウエスト周り(小さいほう)"
                   value={measures.waist_min_cm}
                   onChange={(e) => setMeasure('waist_min_cm', e.target.value)}
                   placeholder="70"
-                  style={{ flex: 1, minWidth: 0 }}
                 />
                 <span>〜</span>
                 <input
                   type="number"
                   min={1}
                   max={300}
+                  aria-label="ウエスト周り(大きいほう)"
                   value={measures.waist_max_cm}
                   onChange={(e) => setMeasure('waist_max_cm', e.target.value)}
                   placeholder="80"
-                  style={{ flex: 1, minWidth: 0 }}
                 />
               </div>
-              <span className="muted" style={{ fontSize: '0.8rem' }}>
-                ゴムやアジャスターで変わる場合は幅で。決まっている場合は左だけ入力してください
-              </span>
+              <span className="hint">ゴムやアジャスターで変わる場合は幅で。決まっている場合は左だけ入力してください</span>
             </div>
             {BOTTOM_FIELDS.map(([key, label]) => measureInput(key, label))}
-            <p className="muted" style={{ gridColumn: '1 / -1', margin: 0, fontSize: '0.8rem' }}>
-              ウエスト・ヒップ・もも・裾は、一周の長さです
-            </p>
+            <p className="hint full" style={{ margin: 0 }}>ウエスト・ヒップ・もも・裾は、一周の長さです</p>
           </div>
         )}
 
+        <label>
+          価格(円)
+          <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} min={300} max={9999999} placeholder="300〜9,999,999" required />
+        </label>
+
         {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={loading} className="sell-button" style={{ border: 'none' }}>
-          {loading ? '出品しています...' : '出品する'}
+        <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+          {loading ? '出品しています…' : '出品する'}
         </button>
       </form>
     </main>

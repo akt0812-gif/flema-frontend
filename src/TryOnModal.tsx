@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type CSSProperties } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { apiFetch } from './api'
 import type { Item } from './types'
 
@@ -24,35 +24,6 @@ async function toJpegBase64(blob: Blob, maxSize = 1280): Promise<string> {
   bitmap.close()
   return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
 }
-
-const overlayStyle: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  zIndex: 100,
-  background: 'rgba(0, 0, 0, 0.7)',
-  display: 'grid',
-  placeItems: 'center',
-  padding: 16,
-}
-const panelStyle: CSSProperties = {
-  width: '100%',
-  maxWidth: 720,
-  maxHeight: '90vh',
-  overflowY: 'auto',
-  background: '#1b1b1b',
-  borderRadius: 12,
-  padding: 20,
-  display: 'grid',
-  gap: 14,
-}
-const imageBoxStyle: CSSProperties = {
-  width: '100%',
-  aspectRatio: '3 / 4',
-  objectFit: 'contain',
-  background: '#111',
-  borderRadius: 8,
-}
-const activeTabStyle: CSSProperties = { background: '#f2f2f2', color: '#111', borderColor: '#f2f2f2' }
 
 export default function TryOnModal({ item, onClose }: { item: Item; onClose: () => void }) {
   const [source, setSource] = useState<Source>('male')
@@ -128,7 +99,7 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
       })
       setResult(`data:${data.mime_type};base64,${data.image}`)
     } catch (e) {
-      setError((e as Error).message || '試着画像を作れませんでした')
+      setError((e as Error).message || '試着イメージを作れませんでした')
     } finally {
       setLoading(false)
     }
@@ -136,82 +107,66 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
 
   return (
     <div
-      style={overlayStyle}
+      className="modal-overlay"
       onClick={() => {
         if (!loading) onClose()
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label="AI で試着する" style={panelStyle} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <h2 style={{ margin: 0, flex: 1 }}>AI で試着する</h2>
-          <button type="button" onClick={onClose} disabled={loading} aria-label="閉じる">×</button>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="tryon-title" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2 id="tryon-title">AI で試着する</h2>
+          <button type="button" className="icon-button" onClick={onClose} disabled={loading} aria-label="閉じる">×</button>
         </div>
         <p className="muted" style={{ margin: 0 }}>
-          「{item.title}」を着たイメージを AI が作ります(15秒ほどかかります)
+          「{item.title}」を着たイメージを AI が作ります。15秒ほどかかります。
         </p>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="segmented" role="group" aria-label="試着する人">
           {(['male', 'female', 'self'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              disabled={loading}
-              onClick={() => changeSource(s)}
-              style={s === source ? activeTabStyle : undefined}
-            >
+            <button key={s} type="button" aria-pressed={s === source} disabled={loading} onClick={() => changeSource(s)}>
               {s === 'self' ? '自分の写真' : MODELS[s].label}
             </button>
           ))}
         </div>
 
         {source === 'self' && (
-          <div style={{ display: 'grid', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
-              全身が写った写真を選んでください
+          <div style={{ display: 'grid', gap: 10 }}>
+            <label className="field">
+              全身が写った写真
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} disabled={loading} />
             </label>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-              <input
-                type="checkbox"
-                checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
-                disabled={loading}
-                style={{ marginTop: 5 }}
-              />
-              <span>この写真は試着画像の作成だけに使い、保存しません。内容を確認し、同意します。</span>
+            <label className="consent">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} disabled={loading} />
+              <span>この写真は試着イメージを作るためだけに使い、保存しません。内容を確認し、同意します。</span>
             </label>
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <figure style={{ margin: 0, display: 'grid', gap: 4 }}>
+        <div className="compare">
+          <figure>
             {personSrc ? (
-              <img src={personSrc} alt="試着する人" style={imageBoxStyle} />
+              <img src={personSrc} alt="試着する人" className="image-box" />
             ) : (
-              <div className="muted" style={{ ...imageBoxStyle, display: 'grid', placeItems: 'center' }}>
-                写真を選んでください
-              </div>
+              <div className="image-box image-placeholder">写真を選んでください</div>
             )}
-            <figcaption className="muted">試着する人</figcaption>
+            <figcaption>試着する人</figcaption>
           </figure>
-          <figure style={{ margin: 0, display: 'grid', gap: 4 }}>
+          <figure>
             {result ? (
-              <img src={result} alt="AI が作った試着イメージ" style={imageBoxStyle} />
+              <img src={result} alt="AI が作った試着イメージ" className="image-box" />
             ) : (
-              <div className="muted" style={{ ...imageBoxStyle, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-                {loading ? '生成中…' : 'ここに試着イメージが出ます'}
+              <div className={loading ? 'image-box image-placeholder generating' : 'image-box image-placeholder'}>
+                {loading ? 'AI が着せています…' : 'ここに試着イメージが出ます'}
               </div>
             )}
-            <figcaption className="muted">試着イメージ</figcaption>
+            <figcaption>試着イメージ</figcaption>
           </figure>
         </div>
 
         {error && <p className="error">{error}</p>}
-        <p className="muted" style={{ margin: 0, fontSize: '0.8rem' }}>
-          AI が作ったイメージです。実際のサイズ感や色とは違うことがあります。
-        </p>
-        <button type="button" onClick={handleStart} disabled={!canStart} className="sell-button" style={{ border: 'none' }}>
-          {loading ? '生成中…(15秒ほど)' : result ? 'もう一度作る' : '試着する'}
+        <p className="fine-print">AI が作ったイメージです。実際のサイズ感や色とは違うことがあります。</p>
+        <button type="button" className="btn btn-ai-solid btn-block" onClick={handleStart} disabled={!canStart}>
+          {loading ? '試着イメージを作っています…' : result ? 'もう一度作る' : '試着する'}
         </button>
       </div>
     </div>

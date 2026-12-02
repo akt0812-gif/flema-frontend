@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { apiFetch } from './api'
 import { useAuth } from './auth'
@@ -6,19 +6,6 @@ import { formatMeasure, sellerMeasures } from './measures'
 import type { FitAdvice, Item, SizeEstimate } from './types'
 
 const VERDICT_LABELS = { small: '小さめ', just: 'ちょうどいい', large: '大きめ' } as const
-const VERDICT_COLORS = { small: '#f5a623', just: '#3fb950', large: '#7aa7ff' } as const
-
-const sectionStyle: CSSProperties = { borderTop: '1px solid #333', paddingTop: 16, display: 'grid', gap: 12 }
-const boxStyle: CSSProperties = { background: '#1b1b1b', border: '1px solid #333', borderRadius: 8, padding: 12, display: 'grid', gap: 6 }
-const badgeStyle: CSSProperties = {
-  justifySelf: 'start',
-  padding: '2px 8px',
-  borderRadius: 999,
-  background: '#2a2340',
-  color: '#c4b5fd',
-  fontSize: '0.75rem',
-  fontWeight: 700,
-}
 
 export default function SizeSection({ item }: { item: Item }) {
   const { user } = useAuth()
@@ -94,41 +81,39 @@ export default function SizeSection({ item }: { item: Item }) {
   }
 
   return (
-    <section style={sectionStyle}>
-      <h3 style={{ margin: 0 }}>サイズ感</h3>
+    <section className="section">
+      <h2 className="section-title">サイズ感</h2>
 
       {!hasSellerMeasures &&
         (estimate ? (
-          <div style={boxStyle}>
-            <span style={badgeStyle}>AI による目安</span>
-            <p style={{ margin: 0 }}>{estimate.measures.map((m) => formatMeasure(m, true)).join(' / ')}</p>
-            <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>{estimate.note}</p>
-            <p className="muted" style={{ margin: 0, fontSize: '0.75rem' }}>
-              写真・サイズ表記・ブランドから AI が推定した目安です。実際の寸法とは違うことがあります。
-            </p>
+          <div className="panel">
+            <span className="ai-badge">AI による目安</span>
+            <p>{estimate.measures.map((m) => formatMeasure(m, true)).join(' / ')}</p>
+            <p className="muted">{estimate.note}</p>
+            <p className="fine-print">写真・サイズ表記・ブランドから AI が推定した目安です。実際の寸法とは違うことがあります。</p>
           </div>
         ) : user ? (
-          <button type="button" onClick={handleEstimate} disabled={loadingEstimate} style={{ justifySelf: 'start' }}>
+          <button type="button" className="btn btn-ai" style={{ justifySelf: 'start' }} onClick={handleEstimate} disabled={loadingEstimate}>
             {loadingEstimate ? 'AI が推定しています…' : 'AI で実寸の目安を見る'}
           </button>
         ) : (
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted">
             実寸の記載がありません。
-            <Link to="/login" state={{ from: location.pathname }} style={{ color: '#7aa7ff' }}>ログイン</Link>
+            <Link to="/login" state={{ from: location.pathname }} className="text-link">ログイン</Link>
             すると、AI で目安を見られます
           </p>
         ))}
       {estimateError && <p className="error">{estimateError}</p>}
 
       {user && (
-        <form onSubmit={handleAdvice} style={{ ...boxStyle, gap: 10 }}>
+        <form onSubmit={handleAdvice} className="panel">
           <strong>自分に合うか AI に聞く</strong>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4 }}>
+          <div className="field-row">
+            <label className="field">
               身長(cm)
               <input type="number" min={120} max={220} value={height} onChange={(e) => setHeight(e.target.value)} placeholder="170" />
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="field">
               普段のサイズ
               <select value={usualSize} onChange={(e) => setUsualSize(e.target.value)}>
                 {['S', 'M', 'L', 'XL'].map((s) => (
@@ -136,7 +121,7 @@ export default function SizeSection({ item }: { item: Item }) {
                 ))}
               </select>
             </label>
-            <label style={{ display: 'grid', gap: 4 }}>
+            <label className="field">
               好きな着方
               <select value={preference} onChange={(e) => setPreference(e.target.value)}>
                 <option value="tight">ぴったりめ</option>
@@ -145,19 +130,17 @@ export default function SizeSection({ item }: { item: Item }) {
               </select>
             </label>
           </div>
-          <button type="submit" disabled={loadingAdvice || height === ''} style={{ justifySelf: 'start' }}>
+          <button type="submit" className="btn btn-ai" style={{ justifySelf: 'start' }} disabled={loadingAdvice || height === ''}>
             {loadingAdvice ? 'AI が考えています…' : '合うか聞く'}
           </button>
           {adviceError && <p className="error">{adviceError}</p>}
           {advice && (
             <div style={{ display: 'grid', gap: 4 }}>
-              <span style={{ fontWeight: 700, color: VERDICT_COLORS[advice.verdict] }}>
-                このサイズは、あなたには「{VERDICT_LABELS[advice.verdict]}」
-              </span>
-              <p style={{ margin: 0 }}>{advice.advice}</p>
+              <p className={`verdict verdict-${advice.verdict}`}>このサイズは、あなたには「{VERDICT_LABELS[advice.verdict]}」</p>
+              <p>{advice.advice}</p>
             </div>
           )}
-          <p className="muted" style={{ margin: 0, fontSize: '0.75rem' }}>入力した身長などは保存しません。</p>
+          <p className="fine-print">入力した身長などは保存しません。</p>
         </form>
       )}
     </section>

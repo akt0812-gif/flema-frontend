@@ -22,19 +22,25 @@ function Header() {
   return (
     <header className="header">
       <Link to="/" className="logo">flema</Link>
-      <form className="search" onSubmit={handleSearch}>
-        <input type="search" placeholder="なにをお探しですか?" value={q} onChange={(e) => setQ(e.target.value)} />
+      <form className="search" role="search" onSubmit={handleSearch}>
+        <input
+          type="search"
+          aria-label="服を探す"
+          placeholder="服の名前やブランドで探す"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
       </form>
       <nav className="nav">
         {user ? (
           <>
-            <Link to="/mypage" className="muted">{profile?.name ?? 'マイページ'}</Link>
-            <button onClick={() => logout()}>ログアウト</button>
+            <Link to="/mypage" className="nav-user">{profile?.name ?? 'マイページ'}</Link>
+            <button type="button" className="text-button" onClick={() => logout()}>ログアウト</button>
           </>
         ) : (
-          <Link to="/login">ログイン</Link>
+          <Link to="/login" className="nav-user">ログイン</Link>
         )}
-        <Link to="/sell" className="sell-button">出品</Link>
+        <Link to="/sell" className="btn btn-primary btn-small">出品</Link>
       </nav>
     </header>
   )
@@ -44,7 +50,7 @@ function Header() {
 function RequireLogin({ children }: { children: ReactNode }) {
   const { user, checking } = useAuth()
   const location = useLocation()
-  if (checking) return <p className="container">読み込み中...</p>
+  if (checking) return <p className="container muted">読み込み中…</p>
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   return <>{children}</>
 }
@@ -59,7 +65,7 @@ export default function App() {
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<p className="container">ページが見つかりません</p>} />
+        <Route path="*" element={<p className="container muted">ページが見つかりません</p>} />
       </Routes>
     </>
   )

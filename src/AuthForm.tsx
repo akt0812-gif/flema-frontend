@@ -43,37 +43,44 @@ export default function AuthForm() {
 
   return (
     <form onSubmit={handleSubmit} className="form">
-      <h2 style={{ margin: 0 }}>{mode === 'login' ? 'ログイン' : '会員登録'}</h2>
+      <h1 className="page-title" style={{ marginBottom: 0 }}>{mode === 'login' ? 'ログイン' : '会員登録'}</h1>
 
       {mode === 'signup' && (
         <label>
-          名前
-          <input value={name} onChange={(e) => setName(e.target.value)} />
+          名前(ほかの人に表示されます)
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} />
         </label>
       )}
       <label>
         メールアドレス
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
       </label>
       <label>
         パスワード(6文字以上)
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          required
+        />
       </label>
 
       {error && <p className="error">{error}</p>}
 
-      <button type="submit" disabled={loading}>
-        {loading ? '送信中...' : mode === 'login' ? 'ログイン' : '登録する'}
+      <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+        {loading ? '送信中…' : mode === 'login' ? 'ログイン' : '登録する'}
       </button>
       <button
         type="button"
+        className="text-button"
+        style={{ justifySelf: 'center' }}
         onClick={() => {
           setMode(mode === 'login' ? 'signup' : 'login')
           setError('')
         }}
-        style={{ background: 'none', border: 'none', color: '#7aa7ff' }}
       >
-        {mode === 'login' ? 'アカウントを作る' : 'ログインに戻る'}
+        {mode === 'login' ? 'はじめての方は、アカウントを作る' : 'アカウントをお持ちの方は、ログイン'}
       </button>
     </form>
   )

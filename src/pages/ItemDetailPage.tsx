@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
+import { SoldCorner } from '../ItemCard'
 import { formatMeasure, sellerMeasures } from '../measures'
 import MessageSection from '../MessageSection'
 import SizeSection from '../SizeSection'
@@ -34,7 +35,7 @@ export default function ItemDetailPage() {
   }, [id])
 
   if (error) return <p className="container error">{error}</p>
-  if (!item) return <p className="container">読み込み中...</p>
+  if (!item) return <p className="container muted">読み込み中…</p>
 
   const handleBuy = async () => {
     const ok = window.confirm(
@@ -58,24 +59,24 @@ export default function ItemDetailPage() {
   let action: ReactNode
   if (bought) {
     action = (
-      <p style={{ margin: 0 }}>
-        購入しました。<Link to="/mypage" style={{ color: '#7aa7ff' }}>マイページ</Link>で確認できます
+      <p>
+        購入しました。<Link to="/mypage" className="text-link">マイページ</Link>で確認できます
       </p>
     )
   } else if (user && item.seller_id === user.uid) {
-    action = <p className="muted" style={{ margin: 0 }}>あなたの出品です</p>
+    action = <p className="muted">あなたの出品です</p>
   } else if (item.status === 'sold') {
-    action = <button disabled>売り切れました</button>
+    action = <button type="button" className="btn btn-block" disabled>売り切れました</button>
   } else if (!user) {
     action = (
-      <Link to="/login" state={{ from: location.pathname }} className="sell-button" style={{ textAlign: 'center' }}>
+      <Link to="/login" state={{ from: location.pathname }} className="btn btn-primary btn-block">
         ログインして購入する
       </Link>
     )
   } else {
     action = (
-      <button onClick={handleBuy} disabled={buying} className="sell-button" style={{ border: 'none' }}>
-        {buying ? '購入しています...' : '購入する'}
+      <button type="button" className="btn btn-primary btn-block" onClick={handleBuy} disabled={buying}>
+        {buying ? '購入しています…' : '購入する'}
       </button>
     )
   }
@@ -84,46 +85,58 @@ export default function ItemDetailPage() {
 
   return (
     <main className="container detail">
-      <div style={{ position: 'relative' }}>
-        <img src={item.image_url} alt={item.title} className="detail-image" />
-        {item.status === 'sold' && <span className="sold">SOLD</span>}
+      <div className="detail-photo">
+        <div className="card-photo">
+          <img src={item.image_url} alt={item.title} />
+          {item.status === 'sold' && <SoldCorner />}
+        </div>
       </div>
-      <div className="form">
-        <h1 style={{ margin: 0 }}>{item.title}</h1>
-        <p className="price" style={{ margin: 0, fontSize: '1.8rem' }}>¥{item.price.toLocaleString()}</p>
 
-        {action}
-        {buyError && <p className="error">{buyError}</p>}
+      <div className="detail-info">
+        <div className="detail-head">
+          <h1 className="detail-title">{item.title}</h1>
+          <p className="detail-price">¥{item.price.toLocaleString()}</p>
+        </div>
 
-        {user ? (
-          <button
-            type="button"
-            onClick={() => setShowTryOn(true)}
-            style={{ background: 'transparent', borderColor: '#7aa7ff', color: '#7aa7ff', fontWeight: 600 }}
-          >
-            AI で試着する
-          </button>
-        ) : (
-          <p className="muted" style={{ margin: 0 }}>
-            <Link to="/login" state={{ from: location.pathname }} style={{ color: '#7aa7ff' }}>ログイン</Link>
-            すると、AI で試着できます
-          </p>
-        )}
+        <div className="actions">
+          {action}
+          {buyError && <p className="error">{buyError}</p>}
+          {user ? (
+            <button type="button" className="btn btn-ai btn-block" onClick={() => setShowTryOn(true)}>
+              AI で試着する
+            </button>
+          ) : (
+            <p className="muted">
+              <Link to="/login" state={{ from: location.pathname }} className="text-link">ログイン</Link>
+              すると、AI で試着できます
+            </p>
+          )}
+        </div>
 
-        <p style={{ margin: 0 }}>
-          サイズ: {item.size_label}({CATEGORY_LABELS[item.category]})
-          {measures.length > 0 && <span className="muted">(実寸あり)</span>}
-        </p>
-        {measures.length > 0 && (
-          <p className="muted" style={{ margin: 0 }}>{measures.map((m) => formatMeasure(m)).join(' / ')}</p>
-        )}
+        <dl className="spec">
+          <dt>サイズ</dt>
+          <dd>{item.size_label}</dd>
+          <dt>種類</dt>
+          <dd>{CATEGORY_LABELS[item.category]}</dd>
+          {item.brand && (
+            <>
+              <dt>ブランド</dt>
+              <dd>{item.brand}</dd>
+            </>
+          )}
+          {measures.length > 0 && (
+            <>
+              <dt>実寸</dt>
+              <dd>{measures.map((m) => formatMeasure(m)).join(' / ')}</dd>
+            </>
+          )}
+          <dt>出品者</dt>
+          <dd>{item.seller_name}</dd>
+        </dl>
+
+        <p className="description">{item.description}</p>
 
         <SizeSection item={item} />
-
-        {item.brand && <p style={{ margin: 0 }}>ブランド: {item.brand}</p>}
-        <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{item.description}</p>
-        <p className="muted" style={{ margin: 0 }}>出品者: {item.seller_name}</p>
-
         <MessageSection item={item} />
       </div>
 
