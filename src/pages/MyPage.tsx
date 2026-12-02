@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import ItemCard from '../ItemCard'
-import type { Item, Thread } from '../types'
+import type { Item, Offer, Thread } from '../types'
 
 type Tab = 'selling' | 'purchased' | 'liked' | 'threads'
 
@@ -35,14 +35,18 @@ export default function MyPage() {
   const tab: Tab = TABS.some(([key]) => key === tabParam) ? (tabParam as Tab) : 'selling'
   const [items, setItems] = useState<Item[] | null>(null)
   const [threads, setThreads] = useState<Thread[] | null>(null)
+    const [offers, setOffers] = useState<Offer[]>([]) // 自分の出品に届いた、返事待ちの値下げのお願い
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
     const request =
       tab === 'threads'
-        ? apiFetch<Thread[]>('/me/threads').then((data) => {
-            if (!cancelled) setThreads(data)
+                ? Promise.all([apiFetch<Thread[]>('/me/threads'), apiFetch<Offer[]>('/me/offers')]).then(([data, received]) => {
+            if (!cancelled) {
+              setThreads(data)
+              setOffers(received)
+            }
           })
         : apiFetch<Item[]>(ITEM_PATHS[tab]).then((data) => {
             if (!cancelled) setItems(data)
@@ -84,6 +88,26 @@ export default function MyPage() {
 
       {error && <p className="error">{error}</p>}
       {loading && <p className="muted">読み込み中…</p>}
+            {tab === 'threads' && offers.length > 0 && (
+        <div style={{ marginBottom: 28 }}>
+          <h2 className="section-title" style={{ marginBottom: 8 }}>届いた値下げのお願い(返事待ち)</h2>
+          {offers.map((o) => (
+            <Link key={o.id} to={`/items/${o.item_id}`} className="thread">
+              <img src={o.item_image_url} alt="" />
+              <div className="thread-body">
+                <span className="thread-title">
+                  <span className="unread-dot" aria-label="返事待ち" />
+                  {o.item_title}
+                </span>
+                <span className="muted">
+                  {o.buyer_name} さんから ¥{o.price.toLocaleString()}(今の値段 ¥{o.item_price.toLocaleString()})
+                </span>
+                <span className="thread-last">{o.message}</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
       {list && list.length === 0 && (
         <div className="empty">
           <p>{EMPTY_TEXT[tab]}</p>

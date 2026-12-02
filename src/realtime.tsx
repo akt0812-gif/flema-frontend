@@ -2,12 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { apiFetch } from './api'
 import { useAuth } from './auth'
 import { auth } from './firebase'
-import type { Message } from './types'
+import type { Message, Offer } from './types'
 
 // Go から WebSocket で届くもの
 export type RealtimeEvent =
   | { type: 'message'; item_id: string; asker_id: string; message: Message }
   | { type: 'typing'; item_id: string; asker_id: string; user_name: string }
+    | { type: 'offer'; item_id: string; offer: Offer }
 
 type Status = 'off' | 'connecting' | 'open' | 'closed'
 
@@ -36,8 +37,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
   const refreshUnread = useCallback(async () => {
     try {
-      const data = await apiFetch<{ count: number }>('/me/unread')
-      setUnread(data.count)
+            const [messages, offers] = await Promise.all([
+        apiFetch<{ count: number }>('/me/unread'),
+        apiFetch<Offer[]>('/me/offers'),
+      ])
+      setUnread(messages.count + offers.length)
     } catch {
       // 読めなくても、次のメッセージのときにまた読む
     }
@@ -79,7 +83,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           refreshUnread()
           return
         }
-        if (ev.type === 'message' && ev.message.sender_id !== uid) refreshUnread()
+                if ((ev.type === 'message' && ev.message.sender_id !== uid) || ev.type === 'offer') refreshUnread()
         listeners.current.forEach((fn) => fn(ev as RealtimeEvent))
       }
 

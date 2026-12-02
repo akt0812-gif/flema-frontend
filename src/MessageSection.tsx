@@ -49,7 +49,7 @@ export default function MessageSection({ item }: { item: Item }) {
   useEffect(() => {
     if (!canLoad) return
     const unsubscribe = subscribe((ev) => {
-      if (ev.item_id !== item.id || ev.asker_id !== askerId) return
+     if (ev.type === 'offer' || ev.item_id !== item.id || ev.asker_id !== askerId) return
       if (ev.type === 'message') {
         setTypingName('')
         load()

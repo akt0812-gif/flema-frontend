@@ -414,3 +414,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 .live-on::before { background: #34c759; }
 .typing { margin: 0; animation: pulse 1.4s ease-in-out infinite; }
 .unread-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
+
+/* ---------- 値下げのお願い ---------- */
+.offer-tag { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #fdeaea; color: var(--accent); font-size: 0.72rem; font-weight: 700; vertical-align: 2px; }
+.offer-accepted { background: #eaf7ee; }
+.offer-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.offer-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.offer-status { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.offer-accepted .offer-status, .offer-status.offer-accepted { color: #248a3d; background: none; }
+.offer-status.offer-declined { color: var(--danger); }

@@ -11,7 +11,8 @@ export default function CartPage() {
 
   const available = items.filter((it) => it.status === 'on_sale')
   const soldCount = items.length - available.length
-  const total = available.reduce((sum, it) => sum + it.price, 0)
+    // 値下げが受け入れられた服は、その値段で数える
+  const total = available.reduce((sum, it) => sum + (it.offer_price ?? it.price), 0)
 
   const handleRemove = async (itemId: string) => {
     setError('')
@@ -116,7 +117,14 @@ function CartRow({ item, action, showSold }: { item: Item; action?: ReactNode; s
         {showSold && item.status === 'sold' && <span className="error">売り切れ</span>}
       </div>
       <div className="cart-side">
-        <span className="cart-price">¥{item.price.toLocaleString()}</span>
+                {item.offer_price !== undefined ? (
+          <span className="cart-price">
+            <s className="muted">¥{item.price.toLocaleString()}</s> ¥{item.offer_price.toLocaleString()}
+            <span className="offer-tag">値下げ</span>
+          </span>
+        ) : (
+          <span className="cart-price">¥{item.price.toLocaleString()}</span>
+        )}
         {action}
       </div>
     </div>

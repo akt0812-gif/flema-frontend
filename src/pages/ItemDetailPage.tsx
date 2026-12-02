@@ -7,6 +7,7 @@ import { HeartIcon, SoldCorner } from '../ItemCard'
 import { useLikes } from '../likes'
 import { formatMeasure, sellerMeasures } from '../measures'
 import MessageSection from '../MessageSection'
+import OfferSection from '../OfferSection'
 import OutfitSection from '../OutfitSection'
 import SizeSection from '../SizeSection'
 import TryOnModal from '../TryOnModal'
@@ -176,7 +177,7 @@ export default function ItemDetailPage() {
         </dl>
 
         <p className="description">{item.description}</p>
-
+        <OfferSection item={item} />
         <OutfitSection item={item} onTryOn={(extras) => setTryOnExtras(extras)} />
         <SizeSection item={item} />
         <MessageSection item={item} />

@@ -39,6 +39,7 @@ export type Item = {
   status: 'on_sale' | 'sold'
   created_at: string
   like_count: number
+    offer_price?: number // カートでだけ付く: 値下げが受け入れられたときの、この人だけの値段
 }
 
 export type Message = {
@@ -88,3 +89,33 @@ export type OutfitSuggestion = {
 }
 
 export type OutfitStyle = 'auto' | 'clean' | 'casual'
+
+
+export type OfferStatus = 'pending' | 'accepted' | 'declined' | 'canceled'
+
+// 値下げのお願い
+export type Offer = {
+  id: string
+  item_id: string
+  item_title: string
+  item_image_url: string
+  item_price: number // 今の値段
+  seller_id: string
+  buyer_id: string
+  buyer_name: string
+  price: number // お願いした値段
+  message: string
+  status: OfferStatus
+  reply: string | null // 出品者の返事
+  created_at: string
+}
+
+// AI の相場の目安
+export type MarketAdvice = {
+  market_low: number
+  market_high: number
+  market_reason: string
+}
+
+export type BuyerAssist = MarketAdvice & { draft: string }
+export type SellerAssist = MarketAdvice & { recommendation: 'accept' | 'decline'; reply: string }
