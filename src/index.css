@@ -316,3 +316,29 @@ button:disabled { opacity: 0.45; cursor: default; }
   .field-row { grid-template-columns: 1fr; }
   .modal { padding: 18px; }
 }
+/* ---------- カート ---------- */
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.cart-list { display: grid; margin-bottom: 24px; border-top: 1px solid var(--line); }
+.cart-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.cart-row img { flex-shrink: 0; width: 84px; height: 84px; border-radius: var(--radius-s); object-fit: cover; }
+.cart-body { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.cart-side { display: grid; justify-items: end; gap: 6px; }
+.cart-price { font-weight: 800; font-variant-numeric: tabular-nums; }
+.cart-summary { display: grid; gap: 12px; }
+.cart-total { display: flex; align-items: baseline; justify-content: space-between; font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* 組み合わせの明細 */
+.combo-line { display: flex; justify-content: space-between; gap: 12px; }

@@ -1,14 +1,17 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
+import { useCart } from './cart'
 import ItemListPage from './pages/ItemListPage'
 import ItemDetailPage from './pages/ItemDetailPage'
 import SellPage from './pages/SellPage'
 import LoginPage from './pages/LoginPage'
 import MyPage from './pages/MyPage'
+import CartPage from './pages/CartPage'
 
 function Header() {
   const { user, profile, logout } = useAuth()
+  const { items: cartItems } = useCart()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
@@ -35,6 +38,10 @@ function Header() {
         {user ? (
           <>
             <Link to="/mypage" className="nav-user">{profile?.name ?? 'マイページ'}</Link>
+            <Link to="/cart" className="nav-user" aria-label={`カート(${cartItems.length}点)`}>
+              カート
+              {cartItems.length > 0 && <span className="count-badge">{cartItems.length}</span>}
+            </Link>
             <button type="button" className="text-button" onClick={() => logout()}>ログアウト</button>
           </>
         ) : (
@@ -64,6 +71,7 @@ export default function App() {
         <Route path="/items/:id" element={<ItemDetailPage />} />
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
+        <Route path="/cart" element={<RequireLogin><CartPage /></RequireLogin>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<p className="container muted">ページが見つかりません</p>} />
       </Routes>

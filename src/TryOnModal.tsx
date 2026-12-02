@@ -1,6 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from './api'
+import { useAuth } from './auth'
+import { useCart } from './cart'
 import type { Item } from './types'
 
 type Source = 'male' | 'female' | 'self'
@@ -11,6 +13,7 @@ const MODELS = {
 } as const
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
+const MAX_EXTRAS = 2
 
 // 写真を長い辺 1280px までに縮めて JPEG にする(送る量を減らすため)
 async function toJpegBase64(blob: Blob, maxSize = 1280): Promise<string> {
@@ -27,16 +30,20 @@ async function toJpegBase64(blob: Blob, maxSize = 1280): Promise<string> {
 }
 
 export default function TryOnModal({ item, onClose }: { item: Item; onClose: () => void }) {
+  const { user } = useAuth()
+  const { has, add } = useCart()
   const [source, setSource] = useState<Source>('male')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [candidates, setCandidates] = useState<Item[] | null>(null)
-  const [extra, setExtra] = useState<Item | null>(null)
+  const [extras, setExtras] = useState<Item[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState('')
-  const [resultExtra, setResultExtra] = useState<Item | null>(null)
+  const [resultExtras, setResultExtras] = useState<Item[]>([])
+  const [adding, setAdding] = useState(false)
+  const [cartMessage, setCartMessage] = useState('')
 
   // 一緒に着られる服(販売中で、この服以外)を読む
   useEffect(() => {
@@ -74,8 +81,9 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
 
   const resetResult = () => {
     setResult('')
-    setResultExtra(null)
+    setResultExtras([])
     setError('')
+    setCartMessage('')
   }
 
   const changeSource = (next: Source) => {
@@ -83,8 +91,27 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
     resetResult()
   }
 
-  const changeExtra = (next: Item | null) => {
-    setExtra(next)
+  // 一緒に着る服を選ぶ / 外す(2着まで、ボトムスは1着まで)
+  const toggleExtra = (c: Item) => {
+    resetResult()
+    if (extras.some((e) => e.id === c.id)) {
+      setExtras(extras.filter((e) => e.id !== c.id))
+      return
+    }
+    if (extras.length >= MAX_EXTRAS) {
+      setError('一緒に着る服は2着まで選べます')
+      return
+    }
+    const hasBottoms = item.category === 'bottoms' || extras.some((e) => e.category === 'bottoms')
+    if (c.category === 'bottoms' && hasBottoms) {
+      setError('ボトムスは1着だけ選べます')
+      return
+    }
+    setExtras([...extras, c])
+  }
+
+  const clearExtras = () => {
+    setExtras([])
     resetResult()
   }
 
@@ -122,16 +149,38 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
 
       const data = await apiFetch<{ image: string; mime_type: string }>('/tryon', {
         method: 'POST',
-        body: JSON.stringify({ item_id: item.id, extra_item_id: extra?.id ?? '', person_image: personImage }),
+        body: JSON.stringify({ item_id: item.id, extra_item_ids: extras.map((e) => e.id), person_image: personImage }),
       })
       setResult(`data:${data.mime_type};base64,${data.image}`)
-      setResultExtra(extra)
+      setResultExtras(extras)
     } catch (e) {
       setError((e as Error).message || '試着イメージを作れませんでした')
     } finally {
       setLoading(false)
     }
   }
+
+  // 結果の組み合わせのうち、カートに入れられる服(販売中・自分の出品でない・まだ入っていない)
+  const outfit = [item, ...resultExtras]
+  const total = outfit.reduce((sum, g) => sum + g.price, 0)
+  const addable = outfit.filter((g) => g.status === 'on_sale' && g.seller_id !== user?.uid && !has(g.id))
+  const allInCart = outfit.every((g) => g.seller_id === user?.uid || has(g.id))
+
+  const handleAddOutfit = async () => {
+    setAdding(true)
+    setError('')
+    try {
+      const count = addable.length
+      await add(addable.map((g) => g.id))
+      setCartMessage(`${count}点をカートに入れました`)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const names = [item, ...extras].map((g) => `「${g.title}」`).join('と')
 
   return (
     <div
@@ -146,8 +195,8 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
           <button type="button" className="icon-button" onClick={onClose} disabled={loading} aria-label="閉じる">×</button>
         </div>
         <p className="muted" style={{ margin: 0 }}>
-          {extra
-            ? `「${item.title}」と「${extra.title}」を組み合わせて着たイメージを AI が作ります。20秒ほどかかります。`
+          {extras.length > 0
+            ? `${names}を組み合わせて着たイメージを AI が作ります。20〜30秒ほどかかります。`
             : `「${item.title}」を着たイメージを AI が作ります。15秒ほどかかります。`}
         </p>
 
@@ -173,14 +222,14 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
         )}
 
         <div className="field">
-          <span>一緒に着る服(任意)</span>
+          <span>一緒に着る服(2着まで・任意)</span>
           {candidates === null ? (
             <span className="hint">読み込み中…</span>
           ) : candidates.length === 0 ? (
             <span className="hint">組み合わせられる服は、まだありません</span>
           ) : (
             <div className="picker" role="group" aria-label="一緒に着る服">
-              <button type="button" className="pick" aria-pressed={extra === null} disabled={loading} onClick={() => changeExtra(null)}>
+              <button type="button" className="pick" aria-pressed={extras.length === 0} disabled={loading} onClick={clearExtras}>
                 <span className="pick-none">なし</span>
                 <span className="pick-title">この服だけ</span>
               </button>
@@ -189,9 +238,9 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
                   key={c.id}
                   type="button"
                   className="pick"
-                  aria-pressed={extra?.id === c.id}
+                  aria-pressed={extras.some((e) => e.id === c.id)}
                   disabled={loading}
-                  onClick={() => changeExtra(c)}
+                  onClick={() => toggleExtra(c)}
                   title={`${c.title} ¥${c.price.toLocaleString()}`}
                 >
                   <img src={c.image_url} alt="" />
@@ -223,16 +272,36 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
           </figure>
         </div>
 
-        {result && resultExtra && (
+        {result && resultExtras.length > 0 && (
           <div className="combo">
-            <span>
-              {item.title} ¥{item.price.toLocaleString()} +{' '}
-              <Link to={`/items/${resultExtra.id}`} className="text-link" onClick={onClose}>
-                {resultExtra.title}
-              </Link>{' '}
-              ¥{resultExtra.price.toLocaleString()}
-            </span>
-            <span className="combo-total">この組み合わせで ¥{(item.price + resultExtra.price).toLocaleString()}</span>
+            {outfit.map((g) => (
+              <div key={g.id} className="combo-line">
+                {g.id === item.id ? (
+                  <span>{g.title}</span>
+                ) : (
+                  <Link to={`/items/${g.id}`} className="text-link" onClick={onClose}>
+                    {g.title}
+                  </Link>
+                )}
+                <span>¥{g.price.toLocaleString()}</span>
+              </div>
+            ))}
+            <div className="combo-line combo-total">
+              <span>この組み合わせで</span>
+              <span>¥{total.toLocaleString()}</span>
+            </div>
+            {cartMessage || allInCart ? (
+              <p style={{ margin: 0 }}>
+                {cartMessage || 'この組み合わせは、すべてカートに入っています'}。
+                <Link to="/cart" className="text-link" onClick={onClose}>カートを見る</Link>
+              </p>
+            ) : (
+              addable.length > 0 && (
+                <button type="button" className="btn btn-primary" onClick={handleAddOutfit} disabled={adding}>
+                  {adding ? 'カートに入れています…' : 'この組み合わせをカートに入れる'}
+                </button>
+              )
+            )}
           </div>
         )}
 
