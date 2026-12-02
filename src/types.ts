@@ -59,6 +59,7 @@ export type Thread = {
   seller_name: string
   last_body: string
   last_at: string
+    unread: boolean // 相手からの新しいメッセージを、まだ読んでいない
 }
 
 export type Measure = {

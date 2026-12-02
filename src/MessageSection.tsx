@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { apiFetch } from './api'
 import { useAuth } from './auth'
+import { useRealtime } from './realtime'
 import type { Item, Message } from './types'
 
 function formatTime(s: string) {
@@ -22,21 +23,57 @@ export default function MessageSection({ item }: { item: Item }) {
   const [error, setError] = useState('')
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
+  const { status, subscribe, sendTyping, refreshUnread } = useRealtime()
+  const [typingName, setTypingName] = useState('') // 「〇〇さんが入力中…」
+  const typingTimer = useRef<number | undefined>(undefined)
+  const lastTypingSent = useRef(0)
 
   const path = `/items/${item.id}/messages` + (isSeller ? `?asker=${encodeURIComponent(askerId)}` : '')
 
+  // 読み込む(開いた = 読んだ、になるので、ヘッダーの新着の数も読み直す)
   const load = useCallback(async () => {
     try {
       setMessages(await apiFetch<Message[]>(path))
       setError('')
+      refreshUnread()
     } catch (e) {
       setError((e as Error).message)
     }
-  }, [path])
+  }, [path, refreshUnread])
 
   useEffect(() => {
     if (canLoad) load()
   }, [canLoad, load])
+
+  // WebSocket で届いたもののうち、このやりとりのものだけ使う
+  useEffect(() => {
+    if (!canLoad) return
+    const unsubscribe = subscribe((ev) => {
+      if (ev.item_id !== item.id || ev.asker_id !== askerId) return
+      if (ev.type === 'message') {
+        setTypingName('')
+        load()
+      } else if (ev.type === 'typing') {
+        setTypingName(ev.user_name)
+        window.clearTimeout(typingTimer.current)
+        typingTimer.current = window.setTimeout(() => setTypingName(''), 3000)
+      }
+    })
+    return () => {
+      unsubscribe()
+      window.clearTimeout(typingTimer.current)
+    }
+  }, [canLoad, subscribe, item.id, askerId, load])
+
+  // 打っているあいだ、相手に「入力中」を伝える(2秒に1回まで)
+  const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    setBody(e.target.value)
+    const now = Date.now()
+    if (now - lastTypingSent.current > 2000) {
+      lastTypingSent.current = now
+      sendTyping(item.id, askerId)
+    }
+  }
 
   const handleSend = async (e: FormEvent) => {
     e.preventDefault()
@@ -49,7 +86,8 @@ export default function MessageSection({ item }: { item: Item }) {
         method: 'POST',
         body: JSON.stringify({ body: text, asker_id: isSeller ? askerId : '' }),
       })
-      setMessages((prev) => [...(prev ?? []), m])
+      // WebSocket で同じメッセージが届くこともあるので、重ならないようにする
+      setMessages((prev) => (prev?.some((x) => x.id === m.id) ? prev : [...(prev ?? []), m]))
       setBody('')
     } catch (err) {
       setError((err as Error).message)
@@ -87,6 +125,9 @@ export default function MessageSection({ item }: { item: Item }) {
     <section className="section">
       <div className="section-head">
         <h2 className="section-title">{isSeller ? `${partnerName} さんとのやりとり` : '出品者に質問する'}</h2>
+        <span className={status === 'open' ? 'live live-on' : 'live'}>
+          {status === 'open' ? 'リアルタイム' : status === 'closed' ? 'つなぎ直しています…' : '接続中…'}
+        </span>
         <button type="button" className="btn btn-small" onClick={() => load()}>更新</button>
       </div>
       <p className="fine-print">
@@ -114,11 +155,13 @@ export default function MessageSection({ item }: { item: Item }) {
         </div>
       )}
 
+      {typingName && <p className="muted typing">{typingName} さんが入力中…</p>}
+
       <form onSubmit={handleSend} style={{ display: 'grid', gap: 8 }}>
         <textarea
           aria-label="メッセージ"
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={handleChange}
           rows={3}
           maxLength={1000}
           placeholder={isSeller ? '返信を入力' : '例: 身長175cmですが、着丈は短くないですか?'}

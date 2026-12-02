@@ -6,6 +6,7 @@ import App from './App'
 import { AuthProvider } from './auth'
 import { CartProvider } from './cart'
 import { LikesProvider } from './likes'
+import { RealtimeProvider } from './realtime'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <CartProvider>
           <LikesProvider>
-            <App />
+            <RealtimeProvider>
+              <App />
+            </RealtimeProvider>
           </LikesProvider>
         </CartProvider>
       </AuthProvider>

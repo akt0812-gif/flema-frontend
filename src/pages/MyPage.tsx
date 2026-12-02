@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import ItemCard from '../ItemCard'
@@ -29,7 +29,10 @@ const ITEM_PATHS: Record<Exclude<Tab, 'threads'>, string> = {
 
 export default function MyPage() {
   const { user, profile } = useAuth()
-  const [tab, setTab] = useState<Tab>('selling')
+  // 開くタブは URL の ?tab= で決める(ヘッダーの「メッセージ」から ?tab=threads で来られる)
+  const [params, setParams] = useSearchParams()
+  const tabParam = params.get('tab')
+  const tab: Tab = TABS.some(([key]) => key === tabParam) ? (tabParam as Tab) : 'selling'
   const [items, setItems] = useState<Item[] | null>(null)
   const [threads, setThreads] = useState<Thread[] | null>(null)
   const [error, setError] = useState('')
@@ -58,7 +61,7 @@ export default function MyPage() {
 
   const changeTab = (next: Tab) => {
     if (next === tab) return
-    setTab(next)
+    setParams({ tab: next }, { replace: true })
     setItems(null)
     setThreads(null)
     setError('')
@@ -104,7 +107,10 @@ export default function MyPage() {
               <Link key={`${t.item_id}-${t.asker_id}`} to={to} className="thread">
                 <img src={t.item_image_url} alt="" />
                 <div className="thread-body">
-                  <span className="thread-title">{t.item_title}</span>
+                  <span className="thread-title">
+                    {t.unread && <span className="unread-dot" aria-label="新着" />}
+                    {t.item_title}
+                  </span>
                   <span className="muted">
                     {iAmSeller ? `${t.asker_name} さんからの質問` : `出品者 ${t.seller_name} さんとのやりとり`}
                   </span>

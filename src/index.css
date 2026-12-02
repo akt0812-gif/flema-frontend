@@ -408,3 +408,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .outfit-thumbs figcaption { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
 .outfit-thumb-link:hover figcaption { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .outfit-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+/* ---------- メッセージのリアルタイム ---------- */
+.live { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.live::before { width: 7px; height: 7px; border-radius: 50%; background: #c7c7cc; content: ''; }
+.live-on::before { background: #34c759; }
+.typing { margin: 0; animation: pulse 1.4s ease-in-out infinite; }
+.unread-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }

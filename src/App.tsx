@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
 import { useCart } from './cart'
+import { useRealtime } from './realtime'
 import ItemListPage from './pages/ItemListPage'
 import ItemDetailPage from './pages/ItemDetailPage'
 import SellPage from './pages/SellPage'
@@ -12,6 +13,7 @@ import CartPage from './pages/CartPage'
 function Header() {
   const { user, profile, logout } = useAuth()
   const { items: cartItems } = useCart()
+  const { unread } = useRealtime()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
@@ -38,6 +40,10 @@ function Header() {
         {user ? (
           <>
             <Link to="/mypage" className="nav-user">{profile?.name ?? 'マイページ'}</Link>
+            <Link to="/mypage?tab=threads" className="nav-user" aria-label={`メッセージ(新着${unread}件)`}>
+              メッセージ
+              {unread > 0 && <span className="count-badge">{unread}</span>}
+            </Link>
             <Link to="/cart" className="nav-user" aria-label={`カート(${cartItems.length}点)`}>
               カート
               {cartItems.length > 0 && <span className="count-badge">{cartItems.length}</span>}
