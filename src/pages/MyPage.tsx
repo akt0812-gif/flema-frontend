@@ -5,18 +5,26 @@ import { useAuth } from '../auth'
 import ItemCard from '../ItemCard'
 import type { Item, Thread } from '../types'
 
-type Tab = 'selling' | 'purchased' | 'threads'
+type Tab = 'selling' | 'purchased' | 'liked' | 'threads'
 
 const TABS: [Tab, string][] = [
   ['selling', '出品した商品'],
   ['purchased', '購入した商品'],
+  ['liked', 'いいね'],
   ['threads', 'やりとり'],
 ]
 
 const EMPTY_TEXT: Record<Tab, string> = {
   selling: 'まだ出品していません。右上の「出品」から服を出品できます。',
   purchased: 'まだ購入していません。',
+  liked: 'まだいいねした服はありません。気になる服の詳細でハートを押すと、ここに集まります。',
   threads: 'まだやりとりはありません。商品の詳細から出品者に質問できます。',
+}
+
+const ITEM_PATHS: Record<Exclude<Tab, 'threads'>, string> = {
+  selling: '/me/items',
+  purchased: '/me/purchases',
+  liked: '/me/likes',
 }
 
 export default function MyPage() {
@@ -33,7 +41,7 @@ export default function MyPage() {
         ? apiFetch<Thread[]>('/me/threads').then((data) => {
             if (!cancelled) setThreads(data)
           })
-        : apiFetch<Item[]>(tab === 'selling' ? '/me/items' : '/me/purchases').then((data) => {
+        : apiFetch<Item[]>(ITEM_PATHS[tab]).then((data) => {
             if (!cancelled) setItems(data)
           })
     request

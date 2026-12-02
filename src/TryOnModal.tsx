@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from './api'
 import { useAuth } from './auth'
 import { useCart } from './cart'
+import { HeartIcon } from './ItemCard'
+import { useLikes } from './likes'
 import type { Item } from './types'
 
 type Source = 'male' | 'female' | 'self'
@@ -32,6 +34,7 @@ async function toJpegBase64(blob: Blob, maxSize = 1280): Promise<string> {
 export default function TryOnModal({ item, onClose }: { item: Item; onClose: () => void }) {
   const { user } = useAuth()
   const { has, add } = useCart()
+  const { has: isLiked } = useLikes()
   const [source, setSource] = useState<Source>('male')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
@@ -180,6 +183,11 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
     }
   }
 
+  // いいねした服を先頭に(それ以外は新しい順のまま)
+  const sortedCandidates = candidates
+    ? [...candidates].sort((a, b) => Number(isLiked(b.id)) - Number(isLiked(a.id)))
+    : null
+
   const names = [item, ...extras].map((g) => `「${g.title}」`).join('と')
 
   return (
@@ -222,10 +230,10 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
         )}
 
         <div className="field">
-          <span>一緒に着る服(2着まで・任意)</span>
-          {candidates === null ? (
+          <span>一緒に着る服(2着まで・任意。いいねした服が先頭)</span>
+          {sortedCandidates === null ? (
             <span className="hint">読み込み中…</span>
-          ) : candidates.length === 0 ? (
+          ) : sortedCandidates.length === 0 ? (
             <span className="hint">組み合わせられる服は、まだありません</span>
           ) : (
             <div className="picker" role="group" aria-label="一緒に着る服">
@@ -233,7 +241,7 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
                 <span className="pick-none">なし</span>
                 <span className="pick-title">この服だけ</span>
               </button>
-              {candidates.map((c) => (
+              {sortedCandidates.map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -244,7 +252,14 @@ export default function TryOnModal({ item, onClose }: { item: Item; onClose: () 
                   title={`${c.title} ¥${c.price.toLocaleString()}`}
                 >
                   <img src={c.image_url} alt="" />
-                  <span className="pick-title">{c.title}</span>
+                  <span className="pick-title">
+                    {isLiked(c.id) && (
+                      <span className="pick-liked" aria-label="いいね済み">
+                        <HeartIcon filled />{' '}
+                      </span>
+                    )}
+                    {c.title}
+                  </span>
                 </button>
               ))}
             </div>

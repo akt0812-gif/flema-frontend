@@ -3,7 +3,8 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
-import { SoldCorner } from '../ItemCard'
+import { HeartIcon, SoldCorner } from '../ItemCard'
+import { useLikes } from '../likes'
 import { formatMeasure, sellerMeasures } from '../measures'
 import MessageSection from '../MessageSection'
 import SizeSection from '../SizeSection'
@@ -14,11 +15,13 @@ export default function ItemDetailPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const { has, add } = useCart()
+  const { has: isLiked, toggle } = useLikes()
   const location = useLocation()
   const [item, setItem] = useState<Item | null>(null)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
   const [cartError, setCartError] = useState('')
+  const [liking, setLiking] = useState(false)
   const [showTryOn, setShowTryOn] = useState(false)
 
   useEffect(() => {
@@ -48,6 +51,44 @@ export default function ItemDetailPage() {
     } finally {
       setAdding(false)
     }
+  }
+
+  const handleLike = async () => {
+    setLiking(true)
+    setCartError('')
+    try {
+      const count = await toggle(item)
+      setItem({ ...item, like_count: count })
+    } catch (e) {
+      setCartError((e as Error).message)
+    } finally {
+      setLiking(false)
+    }
+  }
+
+  // いいねのボタン(自分の出品は数だけ、未ログインならログインへ)
+  const liked = isLiked(item.id)
+  const likeLabel = (
+    <>
+      <HeartIcon filled={liked} />
+      いいね {item.like_count}
+    </>
+  )
+  let likeButton: ReactNode
+  if (user && item.seller_id === user.uid) {
+    likeButton = <span className="like-button is-static">{likeLabel}</span>
+  } else if (!user) {
+    likeButton = (
+      <Link to="/login" state={{ from: location.pathname }} className="like-button">
+        {likeLabel}
+      </Link>
+    )
+  } else {
+    likeButton = (
+      <button type="button" className="like-button" aria-pressed={liked} onClick={handleLike} disabled={liking}>
+        {likeLabel}
+      </button>
+    )
   }
 
   // 状況によって、ボタンのところに出すものを変える
@@ -90,7 +131,10 @@ export default function ItemDetailPage() {
       <div className="detail-info">
         <div className="detail-head">
           <h1 className="detail-title">{item.title}</h1>
-          <p className="detail-price">¥{item.price.toLocaleString()}</p>
+          <div className="price-row">
+            <p className="detail-price">¥{item.price.toLocaleString()}</p>
+            {likeButton}
+          </div>
         </div>
 
         <div className="actions">

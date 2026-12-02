@@ -38,6 +38,7 @@ export type Item = {
   image_url: string
   status: 'on_sale' | 'sold'
   created_at: string
+  like_count: number
 }
 
 export type Message = {

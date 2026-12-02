@@ -342,3 +342,46 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* 組み合わせの明細 */
 .combo-line { display: flex; justify-content: space-between; gap: 12px; }
+/* ---------- いいね ---------- */
+.heart { flex-shrink: 0; }
+/* 一覧のカード: 写真の右下にいいねの数 */
+.like-tag {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.like-tag.is-liked .heart { color: var(--accent); }
+/* 商品詳細: 値段の右にいいねのボタン */
+.price-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.like-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.like-button:hover:not(:disabled):not(.is-static) { background: var(--surface); }
+.like-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.like-button:disabled { opacity: 0.6; cursor: default; }
+.like-button.is-static { color: var(--muted); cursor: default; }
+/* 試着の候補: いいねした服の印 */
+.pick-liked { color: var(--accent); }

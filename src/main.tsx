@@ -5,13 +5,16 @@ import './index.css'
 import App from './App'
 import { AuthProvider } from './auth'
 import { CartProvider } from './cart'
+import { LikesProvider } from './likes'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <App />
+          <LikesProvider>
+            <App />
+          </LikesProvider>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>
