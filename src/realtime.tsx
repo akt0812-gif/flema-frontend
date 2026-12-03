@@ -8,14 +8,17 @@ import type { Message, Offer } from './types'
 export type RealtimeEvent =
   | { type: 'message'; item_id: string; asker_id: string; message: Message }
   | { type: 'typing'; item_id: string; asker_id: string; user_name: string }
-    | { type: 'offer'; item_id: string; offer: Offer }
+  | { type: 'offer'; item_id: string; offer: Offer }
+  | { type: 'notification' }
 
 type Status = 'off' | 'connecting' | 'open' | 'closed'
 
 type RealtimeState = {
   status: Status
-  unread: number // 相手からの新しいメッセージがある、やりとりの数
+  unread: number // 相手からの新しいメッセージがある、やりとりの数 + 返事待ちの値下げのお願いの数
   refreshUnread: () => Promise<void>
+  notices: number // まだ読んでいないお知らせの数
+  refreshNotices: () => Promise<void>
   subscribe: (fn: (ev: RealtimeEvent) => void) => () => void
   sendTyping: (itemId: string, askerId: string) => void
 }
@@ -32,18 +35,28 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const uid = user && profile ? user.uid : null
   const [status, setStatus] = useState<Status>('off')
   const [unread, setUnread] = useState(0)
+  const [notices, setNotices] = useState(0)
   const wsRef = useRef<WebSocket | null>(null)
   const listeners = useRef(new Set<(ev: RealtimeEvent) => void>())
 
   const refreshUnread = useCallback(async () => {
     try {
-            const [messages, offers] = await Promise.all([
+      const [messages, offers] = await Promise.all([
         apiFetch<{ count: number }>('/me/unread'),
         apiFetch<Offer[]>('/me/offers'),
       ])
       setUnread(messages.count + offers.length)
     } catch {
       // 読めなくても、次のメッセージのときにまた読む
+    }
+  }, [])
+
+  const refreshNotices = useCallback(async () => {
+    try {
+      const data = await apiFetch<{ count: number }>('/me/notifications/unread')
+      setNotices(data.count)
+    } catch {
+      // 読めなくても、次のお知らせのときにまた読む
     }
   }, [])
 
@@ -81,9 +94,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           retry = 0
           setStatus('open')
           refreshUnread()
+          refreshNotices()
           return
         }
-                if ((ev.type === 'message' && ev.message.sender_id !== uid) || ev.type === 'offer') refreshUnread()
+        if (ev.type === 'notification') {
+          refreshNotices()
+          return
+        }
+        if ((ev.type === 'message' && ev.message.sender_id !== uid) || ev.type === 'offer') refreshUnread()
         listeners.current.forEach((fn) => fn(ev as RealtimeEvent))
       }
 
@@ -105,7 +123,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       wsRef.current?.close()
       wsRef.current = null
     }
-  }, [uid, refreshUnread])
+  }, [uid, refreshUnread, refreshNotices])
 
   const subscribe = useCallback((fn: (ev: RealtimeEvent) => void) => {
     listeners.current.add(fn)
@@ -125,6 +143,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     status: uid ? status : 'off',
     unread: uid ? unread : 0,
     refreshUnread,
+    notices: uid ? notices : 0,
+    refreshNotices,
     subscribe,
     sendTyping,
   }

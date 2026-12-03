@@ -68,7 +68,19 @@ export default function ItemDetailPage() {
       setLiking(false)
     }
   }
-
+    // 取り下げる / 公開に戻す
+  const changeVisibility = async (hide: boolean) => {
+    if (hide && !window.confirm('取り下げると、一覧や検索に出なくなります。カートに入れている人のカートからも外れます。取り下げますか?')) return
+    setAdding(true)
+    setCartError('')
+    try {
+      setItem(await apiFetch<Item>(`/items/${item.id}/${hide ? 'hide' : 'unhide'}`, { method: 'POST' }))
+    } catch (e) {
+      setCartError((e as Error).message)
+    } finally {
+      setAdding(false)
+    }
+  }
   // いいねのボタン(自分の出品は数だけ、未ログインならログインへ)
   const liked = isLiked(item.id)
   const likeLabel = (
@@ -97,7 +109,28 @@ export default function ItemDetailPage() {
   // 状況によって、ボタンのところに出すものを変える
   let action: ReactNode
   if (user && item.seller_id === user.uid) {
-    action = <p className="muted">あなたの出品です</p>
+        // 出品者: 編集・取り下げ・公開に戻す
+    action = (
+      <div className="seller-actions">
+        {item.status === 'hidden' && <p className="notice">この服は取り下げ中です。ほかの人には見えません。</p>}
+        {item.status === 'sold' ? (
+          <p className="muted">あなたの出品です(売れました)</p>
+        ) : (
+          <div className="seller-buttons">
+            <Link to={`/items/${item.id}/edit`} className="btn">編集する</Link>
+            {item.status === 'on_sale' ? (
+              <button type="button" className="btn" onClick={() => changeVisibility(true)} disabled={adding}>
+                取り下げる
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => changeVisibility(false)} disabled={adding}>
+                公開に戻す
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    )
   } else if (item.status === 'sold') {
     action = <button type="button" className="btn btn-block" disabled>売り切れました</button>
   } else if (!user) {

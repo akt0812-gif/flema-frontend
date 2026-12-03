@@ -28,19 +28,26 @@ const BOTTOM_FIELDS: [MeasureKey, string][] = [
   ['hem_cm', '裾周り'],
 ]
 
-export default function SellPage() {
+// 編集のときは、今の値を入力欄に入れておく
+function measuresOf(item: Item): Record<MeasureKey, string> {
+  return Object.fromEntries(ALL_KEYS.map((k) => [k, item[k] == null ? '' : String(item[k])])) as Record<MeasureKey, string>
+}
+
+// 出品と編集で同じ画面を使う(editing があれば編集)
+export default function SellPage({ editing }: { editing?: Item }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState<Category | ''>('')
-  const [price, setPrice] = useState('')
-  const [sizeLabel, setSizeLabel] = useState('')
-  const [brand, setBrand] = useState('')
-  const [showDetail, setShowDetail] = useState(false)
-  const [measures, setMeasures] = useState<Record<MeasureKey, string>>(EMPTY_MEASURES)
+  const [title, setTitle] = useState(editing?.title ?? '')
+  const [description, setDescription] = useState(editing?.description ?? '')
+  const [category, setCategory] = useState<Category | ''>(editing?.category ?? '')
+  const [price, setPrice] = useState(editing ? String(editing.price) : '')
+  const [sizeLabel, setSizeLabel] = useState(editing?.size_label ?? '')
+  const [brand, setBrand] = useState(editing?.brand ?? '')
+  const initialMeasures = editing ? measuresOf(editing) : EMPTY_MEASURES
+  const [showDetail, setShowDetail] = useState(Object.values(initialMeasures).some((v) => v !== ''))
+  const [measures, setMeasures] = useState<Record<MeasureKey, string>>(initialMeasures)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -64,9 +71,10 @@ export default function SellPage() {
     e.preventDefault()
     setError('')
     if (!user) return
-    if (!file) return setError('商品の写真を選んでください')
-    if (!file.type.startsWith('image/')) return setError('画像ファイルを選んでください')
-    if (file.size >= MAX_IMAGE_BYTES) return setError('写真は5MB未満にしてください')
+    // 編集のときは、写真を選び直したときだけ差し替える
+    if (!file && !editing) return setError('商品の写真を選んでください')
+    if (file && !file.type.startsWith('image/')) return setError('画像ファイルを選んでください')
+    if (file && file.size >= MAX_IMAGE_BYTES) return setError('写真は5MB未満にしてください')
     if (!category) return setError('服の種類を選んでください')
     if (!sizeLabel) return setError('サイズを選んでください')
     const priceNum = Number(price)
@@ -95,14 +103,17 @@ export default function SellPage() {
 
     setLoading(true)
     try {
-      // 1. 写真を Firebase Storage の items/{自分のID}/ に置く
-      const ext = file.name.includes('.') ? file.name.split('.').pop() : 'jpg'
-      const path = `items/${user.uid}/${crypto.randomUUID()}.${ext}`
-      const snapshot = await uploadBytes(ref(storage, path), file, { contentType: file.type })
-      const imageUrl = await getDownloadURL(snapshot.ref)
+      // 1. 写真を Firebase Storage の items/{自分のID}/ に置く(編集で写真を変えないときは、今の写真のまま)
+      let imageUrl = editing?.image_url ?? ''
+      if (file) {
+        const ext = file.name.includes('.') ? file.name.split('.').pop() : 'jpg'
+        const path = `items/${user.uid}/${crypto.randomUUID()}.${ext}`
+        const snapshot = await uploadBytes(ref(storage, path), file, { contentType: file.type })
+        imageUrl = await getDownloadURL(snapshot.ref)
+      }
 
       // 2. 写真の URL と入力内容を Go に送る
-      const item = await apiFetch<Item>('/items', {
+      const item = await apiFetch<Item>(editing ? `/items/${editing.id}/edit` : '/items', {
         method: 'POST',
         body: JSON.stringify({
           title,
@@ -117,7 +128,7 @@ export default function SellPage() {
       })
       navigate(`/items/${item.id}`)
     } catch (err) {
-      setError((err as Error).message || '出品に失敗しました')
+      setError((err as Error).message || (editing ? '保存に失敗しました' : '出品に失敗しました'))
     } finally {
       setLoading(false)
     }
@@ -125,14 +136,16 @@ export default function SellPage() {
 
   return (
     <main className="container">
-      <h1 className="page-title">服を出品する</h1>
+      <h1 className="page-title">{editing ? '出品した服を編集する' : '服を出品する'}</h1>
       <form onSubmit={handleSubmit} className="form">
         <label>
           商品の写真
           <input type="file" accept="image/*" onChange={handleFileChange} />
-          <span className="hint">服全体が写った、明るい写真がおすすめです(5MB未満)</span>
+          <span className="hint">
+            {editing ? '写真を変えるときだけ選んでください(5MB未満)' : '服全体が写った、明るい写真がおすすめです(5MB未満)'}
+          </span>
         </label>
-        {preview && <img src={preview} alt="選んだ写真" className="preview" />}
+        {(preview || editing) && <img src={preview || editing?.image_url} alt="商品の写真" className="preview" />}
 
         <label>
           商品名
@@ -224,7 +237,7 @@ export default function SellPage() {
 
         {error && <p className="error">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-          {loading ? '出品しています…' : '出品する'}
+          {editing ? (loading ? '保存しています…' : '保存する') : loading ? '出品しています…' : '出品する'}
         </button>
       </form>
     </main>

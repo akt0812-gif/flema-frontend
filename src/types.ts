@@ -36,7 +36,7 @@ export type Item = {
   thigh_cm: number | null
   hem_cm: number | null
   image_url: string
-  status: 'on_sale' | 'sold'
+  status: 'on_sale' | 'sold' | 'hidden' // hidden = 取り下げ中(出品者にだけ見える)
   created_at: string
   like_count: number
     offer_price?: number // カートでだけ付く: 値下げが受け入れられたときの、この人だけの値段
@@ -119,3 +119,15 @@ export type MarketAdvice = {
 
 export type BuyerAssist = MarketAdvice & { draft: string }
 export type SellerAssist = MarketAdvice & { recommendation: 'accept' | 'decline'; reply: string }
+
+// お知らせ(値下げなど)
+export type Notification = {
+  id: string
+  kind: string // price_drop など
+  item_id: string
+  item_title: string
+  item_image_url: string
+  body: string
+  unread: boolean
+  created_at: string
+}

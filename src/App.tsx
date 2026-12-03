@@ -9,11 +9,13 @@ import SellPage from './pages/SellPage'
 import LoginPage from './pages/LoginPage'
 import MyPage from './pages/MyPage'
 import CartPage from './pages/CartPage'
+import EditItemPage from './pages/EditItemPage'
+import NotificationsPage from './pages/NotificationsPage'
 
 function Header() {
   const { user, profile, logout } = useAuth()
   const { items: cartItems } = useCart()
-  const { unread } = useRealtime()
+  const { unread, notices } = useRealtime()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
@@ -40,6 +42,10 @@ function Header() {
         {user ? (
           <>
             <Link to="/mypage" className="nav-user">{profile?.name ?? 'マイページ'}</Link>
+                        <Link to="/notifications" className="nav-user" aria-label={`お知らせ(新着${notices}件)`}>
+              お知らせ
+              {notices > 0 && <span className="count-badge">{notices}</span>}
+            </Link>
             <Link to="/mypage?tab=threads" className="nav-user" aria-label={`メッセージ(新着${unread}件)`}>
               メッセージ
               {unread > 0 && <span className="count-badge">{unread}</span>}
@@ -75,6 +81,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ItemListPage />} />
         <Route path="/items/:id" element={<ItemDetailPage />} />
+                <Route path="/items/:id/edit" element={<RequireLogin><EditItemPage /></RequireLogin>} />
+        <Route path="/notifications" element={<RequireLogin><NotificationsPage /></RequireLogin>} />
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
         <Route path="/cart" element={<RequireLogin><CartPage /></RequireLogin>} />
