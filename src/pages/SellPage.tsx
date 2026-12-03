@@ -4,7 +4,8 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { storage } from '../firebase'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
-import { CATEGORY_LABELS, SIZE_LABELS, type Category, type Item } from '../types'
+import { toJpegBase64 } from '../images'
+import { CATEGORY_LABELS, SIZE_LABELS, type Category, type Item, type ListingDraft } from '../types'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
@@ -50,12 +51,50 @@ export default function SellPage({ editing }: { editing?: Item }) {
   const [measures, setMeasures] = useState<Record<MeasureKey, string>>(initialMeasures)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [draft, setDraft] = useState<ListingDraft | null>(null)
+  const [drafting, setDrafting] = useState(false)
+  const [draftError, setDraftError] = useState('')
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null
     if (preview) URL.revokeObjectURL(preview)
     setFile(f)
     setPreview(f ? URL.createObjectURL(f) : '')
+    setDraft(null)
+    setDraftError('')
+  }
+
+  // 写真を AI に見せて、下書きを作ってもらう(写真はまだ保存しない)
+  const handleDraft = async () => {
+    if (!file) return
+    setDrafting(true)
+    setDraftError('')
+    setDraft(null)
+    try {
+      let image: string
+      try {
+        image = await toJpegBase64(file)
+      } catch {
+        throw new Error('この写真は読み込めませんでした。JPEG か PNG の写真を選んでください')
+      }
+      setDraft(await apiFetch<ListingDraft>('/listing-assist', { method: 'POST', body: JSON.stringify({ image }) }))
+    } catch (e) {
+      setDraftError((e as Error).message)
+    } finally {
+      setDrafting(false)
+    }
+  }
+
+  // 下書きを入力欄に入れる(値段は目安の真ん中を100円単位で)
+  const applyDraft = () => {
+    if (!draft) return
+    setTitle(draft.title)
+    setDescription(draft.description)
+    setCategory(draft.category)
+    if (draft.brand) setBrand(draft.brand)
+    const mid = Math.round((draft.market_low + draft.market_high) / 2 / 100) * 100
+    setPrice(String(Math.max(300, mid)))
+    setDraft(null)
   }
 
   const setMeasure = (key: MeasureKey, value: string) => setMeasures({ ...measures, [key]: value })
@@ -146,6 +185,40 @@ export default function SellPage({ editing }: { editing?: Item }) {
           </span>
         </label>
         {(preview || editing) && <img src={preview || editing?.image_url} alt="商品の写真" className="preview" />}
+
+        {file && (
+          <div className="field">
+            <button type="button" className="btn btn-ai" style={{ justifySelf: 'start' }} onClick={handleDraft} disabled={drafting}>
+              {drafting ? 'AI が写真を見ています…' : draft ? 'もう一度下書きしてもらう' : 'AI に下書きしてもらう'}
+            </button>
+            <span className="hint">写真から、商品名・説明・種類・ブランド・値段の目安を AI が下書きします(10秒ほど)</span>
+            {draftError && <p className="error">{draftError}</p>}
+          </div>
+        )}
+        {draft && (
+          <div className="panel draft">
+            <span className="ai-badge">AI の下書き</span>
+            <dl className="spec">
+              <dt>商品名</dt>
+              <dd>{draft.title}</dd>
+              <dt>種類</dt>
+              <dd>{CATEGORY_LABELS[draft.category]}</dd>
+              <dt>ブランド</dt>
+              <dd>{draft.brand || '(読み取れませんでした)'}</dd>
+              <dt>値段の目安</dt>
+              <dd>
+                ¥{draft.market_low.toLocaleString()} 〜 ¥{draft.market_high.toLocaleString()}
+                <br />
+                <span className="muted">{draft.market_reason}</span>
+              </dd>
+            </dl>
+            <p className="draft-description">{draft.description}</p>
+            <button type="button" className="btn btn-ai-solid" style={{ justifySelf: 'start' }} onClick={applyDraft}>
+              この内容を入力欄に入れる
+            </button>
+            <p className="fine-print">サイズ表記・実寸・服の状態は、写真では分からないので自分で確かめて入力してください。入れたあとも自由に直せます。</p>
+          </div>
+        )}
 
         <label>
           商品名

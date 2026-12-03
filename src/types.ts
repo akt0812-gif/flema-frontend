@@ -131,3 +131,11 @@ export type Notification = {
   unread: boolean
   created_at: string
 }
+
+// AI 出品アシストの下書き
+export type ListingDraft = MarketAdvice & {
+  title: string
+  description: string
+  category: Category
+  brand: string // 分からなければ ""
+}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from './api'
 import { useAuth } from './auth'
 import { useCart } from './cart'
+import { toJpegBase64 } from './images'
 import { HeartIcon } from './ItemCard'
 import { useLikes } from './likes'
 import type { Item } from './types'
@@ -16,20 +17,6 @@ const MODELS = {
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_EXTRAS = 2
-
-// 写真を長い辺 1280px までに縮めて JPEG にする(送る量を減らすため)
-async function toJpegBase64(blob: Blob, maxSize = 1280): Promise<string> {
-  const bitmap = await createImageBitmap(blob)
-  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('画像を読み込めませんでした')
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-  return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
-}
 
 export default function TryOnModal({
   item,
