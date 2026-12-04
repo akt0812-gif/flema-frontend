@@ -366,7 +366,7 @@ export default function SellPage({ editing }: { editing?: Item }) {
 
         {error && <p className="error">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-          {editing ? (loading ? '保存しています…' : '保存する') : loading ? '出品しています…' : '出品する'}
+          {editing ? (loading ? '保存しています…(AI が内容を確かめています)' : '保存する') : loading ? '出品しています…(AI が内容を確かめています)' : '出品する'}
         </button>
       </form>
     </main>

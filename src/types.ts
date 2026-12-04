@@ -2,7 +2,8 @@ export type AppUser = {
   id: string
   name: string
   email: string
-    bio: string // 自己紹介(出品者のページに出る)
+  bio: string // 自己紹介(出品者のページに出る)
+ role: string // user / admin(管理者)
   created_at: string
 }
 
@@ -40,7 +41,8 @@ export type Item = {
   thigh_cm: number | null
   hem_cm: number | null
   image_url: string
-  status: 'on_sale' | 'sold' | 'hidden' // hidden = 取り下げ中(出品者にだけ見える)
+    status: 'on_sale' | 'sold' | 'hidden' | 'pending' | 'rejected' // hidden = 取り下げ中、pending = 確認待ち、rejected = 却下(出品者と管理者にだけ見える)
+  moderation_note: string // 確認待ち・却下の理由(AI か管理者が書く)
   created_at: string
   like_count: number
     offer_price?: number // カートでだけ付く: 値下げが受け入れられたときの、この人だけの値段
@@ -190,3 +192,13 @@ export type PublicProfile = {
   reviews: Review[]
   items: Item[]
 }
+
+// 通報(管理者ページで見る)
+export type Report = {
+  reason: string
+  reason_label: string
+  comment: string
+  reporter_name: string
+  created_at: string
+}
+export type ReportedItem = { item: Item; reports: Report[] }

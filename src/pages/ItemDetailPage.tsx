@@ -11,6 +11,7 @@ import OfferSection from '../OfferSection'
 import OutfitSection from '../OutfitSection'
 import SizeSection from '../SizeSection'
 import TradeSection from '../TradeSection'
+import ReportSection from '../ReportSection'
 import TryOnModal from '../TryOnModal'
 import { findColor, findGender, findSub, kindLabel } from '../catalog'
 import ColorDot from '../ColorDot'
@@ -116,16 +117,30 @@ export default function ItemDetailPage() {
     action = (
       <div className="seller-actions">
         {item.status === 'hidden' && <p className="notice">この服は取り下げ中です。ほかの人には見えません。</p>}
+                {item.status === 'pending' && (
+          <p className="notice notice-warn">
+            確認待ちです。AI のチェックで確認が必要になりました。管理者が確認するまで、ほかの人には見えません。
+            {item.moderation_note && <><br />理由: {item.moderation_note}</>}
+          </p>
+        )}
+        {item.status === 'rejected' && (
+          <p className="notice notice-danger">
+            公開できませんでした。理由: {item.moderation_note}
+            <br />
+            編集して直すと、管理者がもう一度確認します。
+          </p>
+        )}
         {item.status === 'sold' ? (
           <p className="muted">あなたの出品です(売れました)</p>
         ) : (
           <div className="seller-buttons">
             <Link to={`/items/${item.id}/edit`} className="btn">編集する</Link>
-            {item.status === 'on_sale' ? (
+                        {item.status === 'on_sale' && (
               <button type="button" className="btn" onClick={() => changeVisibility(true)} disabled={adding}>
                 取り下げる
               </button>
-            ) : (
+            )}
+            {item.status === 'hidden' && (
               <button type="button" className="btn btn-primary" onClick={() => changeVisibility(false)} disabled={adding}>
                 公開に戻す
               </button>
@@ -133,6 +148,16 @@ export default function ItemDetailPage() {
           </div>
         )}
       </div>
+    )
+    } else if (item.status !== 'on_sale' && item.status !== 'sold') {
+    // 確認待ち・却下・取り下げ中の服は、出品者のほかには管理者にだけ見える
+    action = (
+      <p className="notice notice-warn">
+        {item.status === 'pending' ? '確認待ちの出品です' : item.status === 'rejected' ? '却下した出品です' : '取り下げ中の出品です'}(管理者として見ています)。
+        {item.moderation_note && <><br />理由: {item.moderation_note}</>}
+        <br />
+        <Link to="/admin" className="text-link">管理者ページへ</Link>
+      </p>
     )
   } else if (item.status === 'sold') {
     action = <button type="button" className="btn btn-block" disabled>売り切れました</button>
@@ -243,6 +268,7 @@ export default function ItemDetailPage() {
         {item.status !== 'sold' && <OutfitSection item={item} onTryOn={(extras) => setTryOnExtras(extras)} />}
         <SizeSection item={item} />
         <MessageSection item={item} />
+                <ReportSection item={item} />
       </div>
 
       {tryOnExtras && (

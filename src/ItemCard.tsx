@@ -12,7 +12,9 @@ export default function ItemCard({ item }: { item: Item }) {
       <div className="card-photo">
         <img src={item.image_url} alt={item.title} loading="lazy" />
         {item.status === 'sold' && <SoldCorner />}
-                {item.status === 'hidden' && <span className="hidden-tag">取り下げ中</span>}
+                        {item.status === 'hidden' && <span className="hidden-tag">取り下げ中</span>}
+        {item.status === 'pending' && <span className="hidden-tag">確認待ち</span>}
+        {item.status === 'rejected' && <span className="hidden-tag is-rejected">却下</span>}
         <span className="price-tag">¥{item.price.toLocaleString()}</span>
         {(item.like_count > 0 || liked) && (
           <span className={liked ? 'like-tag is-liked' : 'like-tag'} aria-label={`いいね ${item.like_count}件`}>

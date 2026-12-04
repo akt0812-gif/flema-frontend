@@ -13,6 +13,7 @@ import CartPage from './pages/CartPage'
 import EditItemPage from './pages/EditItemPage'
 import NotificationsPage from './pages/NotificationsPage'
 import UserPage from './pages/UserPage'
+import AdminPage from './pages/AdminPage'
 
 function Header() {
   const { user, profile, logout } = useAuth()
@@ -26,6 +27,11 @@ function Header() {
       <nav className="nav">
         {user ? (
           <>
+                      {profile?.role === 'admin' && (
+              <Link to="/admin" className="nav-user">
+                管理
+              </Link>
+            )}
             <Link to="/mypage" className="nav-user">{profile?.name ?? 'マイページ'}</Link>
             <Link to="/notifications" className="nav-user" aria-label={`お知らせ(新着${notices}件)`}>
               お知らせ
@@ -72,6 +78,7 @@ export default function App() {
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
         <Route path="/cart" element={<RequireLogin><CartPage /></RequireLogin>} />
         <Route path="/users/:id" element={<UserPage />} />
+        <Route path="/admin" element={<RequireLogin><AdminPage /></RequireLogin>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<p className="container muted">ページが見つかりません</p>} />
       </Routes>
