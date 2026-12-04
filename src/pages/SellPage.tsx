@@ -5,7 +5,9 @@ import { storage } from '../firebase'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { toJpegBase64 } from '../images'
-import { CATEGORY_LABELS, SIZE_LABELS, type Category, type Item, type ListingDraft } from '../types'
+import { COLORS, GENDERS, GROUPS, findColor, findGender, findSub, kindLabel } from '../catalog'
+import ColorDot from '../ColorDot'
+import { SIZE_LABELS, type Item, type ListingDraft } from '../types'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
@@ -42,7 +44,11 @@ export default function SellPage({ editing }: { editing?: Item }) {
   const [preview, setPreview] = useState('')
   const [title, setTitle] = useState(editing?.title ?? '')
   const [description, setDescription] = useState(editing?.description ?? '')
-  const [category, setCategory] = useState<Category | ''>(editing?.category ?? '')
+  const [subcategory, setSubcategory] = useState(editing?.subcategory ?? '')
+  const [color, setColor] = useState(editing?.color ?? '')
+    const [gender, setGender] = useState(editing?.gender ?? '')
+  // 上に着る服(tops)か下にはく服(bottoms)かは、小分類から決まる(実寸の入力欄が変わる)
+  const category = findSub(subcategory)?.group.category ?? ''
   const [price, setPrice] = useState(editing ? String(editing.price) : '')
   const [sizeLabel, setSizeLabel] = useState(editing?.size_label ?? '')
   const [brand, setBrand] = useState(editing?.brand ?? '')
@@ -90,7 +96,9 @@ export default function SellPage({ editing }: { editing?: Item }) {
     if (!draft) return
     setTitle(draft.title)
     setDescription(draft.description)
-    setCategory(draft.category)
+    setSubcategory(draft.subcategory)
+    setColor(draft.color)
+        setGender(draft.gender)
     if (draft.brand) setBrand(draft.brand)
     const mid = Math.round((draft.market_low + draft.market_high) / 2 / 100) * 100
     setPrice(String(Math.max(300, mid)))
@@ -114,7 +122,9 @@ export default function SellPage({ editing }: { editing?: Item }) {
     if (!file && !editing) return setError('商品の写真を選んでください')
     if (file && !file.type.startsWith('image/')) return setError('画像ファイルを選んでください')
     if (file && file.size >= MAX_IMAGE_BYTES) return setError('写真は5MB未満にしてください')
-    if (!category) return setError('服の種類を選んでください')
+    if (!category) return setError('服の分類を選んでください')
+    if (!findColor(color)) return setError('服の色を選んでください')
+          if (!findGender(gender)) return setError('メンズ・レディース・男女兼用のどれかを選んでください')
     if (!sizeLabel) return setError('サイズを選んでください')
     const priceNum = Number(price)
     if (!Number.isInteger(priceNum) || priceNum < 300 || priceNum > 9999999) {
@@ -157,7 +167,9 @@ export default function SellPage({ editing }: { editing?: Item }) {
         body: JSON.stringify({
           title,
           description,
-          category,
+          subcategory,
+          color,
+          gender,
           price: priceNum,
           size_label: sizeLabel,
           brand: brand.trim() || null,
@@ -191,7 +203,7 @@ export default function SellPage({ editing }: { editing?: Item }) {
             <button type="button" className="btn btn-ai" style={{ justifySelf: 'start' }} onClick={handleDraft} disabled={drafting}>
               {drafting ? 'AI が写真を見ています…' : draft ? 'もう一度下書きしてもらう' : 'AI に下書きしてもらう'}
             </button>
-            <span className="hint">写真から、商品名・説明・種類・ブランド・値段の目安を AI が下書きします(10秒ほど)</span>
+            <span className="hint">写真から、商品名・説明・分類・色・ブランド・値段の目安を AI が下書きします(10秒ほど)</span>
             {draftError && <p className="error">{draftError}</p>}
           </div>
         )}
@@ -201,8 +213,15 @@ export default function SellPage({ editing }: { editing?: Item }) {
             <dl className="spec">
               <dt>商品名</dt>
               <dd>{draft.title}</dd>
-              <dt>種類</dt>
-              <dd>{CATEGORY_LABELS[draft.category]}</dd>
+              <dt>分類</dt>
+               <dd>
+                {findGender(draft.gender)?.label} / {kindLabel(draft)}
+              </dd>
+              <dt>色</dt>
+              <dd className="color-value">
+                <ColorDot color={draft.color} />
+                {findColor(draft.color)?.label}
+              </dd>
               <dt>ブランド</dt>
               <dd>{draft.brand || '(読み取れませんでした)'}</dd>
               <dt>値段の目安</dt>
@@ -232,19 +251,56 @@ export default function SellPage({ editing }: { editing?: Item }) {
             rows={5}
             maxLength={1000}
             placeholder="着た回数、汚れやほつれの有無、サイズ感など"
-            required
+                        required
           />
         </label>
 
         <div className="field">
-          <span>服の種類</span>
-          <div className="segmented" role="group" aria-label="服の種類">
-            {(['tops', 'bottoms'] as const).map((c) => (
-              <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
-                {CATEGORY_LABELS[c]}
+          <span>メンズ・レディース</span>
+          <div className="segmented" role="group" aria-label="メンズ・レディース">
+            {GENDERS.map((g) => (
+              <button key={g.id} type="button" aria-pressed={gender === g.id} onClick={() => setGender(g.id)}>
+                {g.label}
               </button>
             ))}
           </div>
+        </div>
+
+        <label>
+          分類
+          <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} required>
+            <option value="">選んでください</option>
+            {GROUPS.map((g) => (
+              <optgroup key={g.id} label={g.label}>
+                {g.subs.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+
+        <div className="field">
+          <span>色{color && `: ${findColor(color)?.label}`}</span>
+          <div className="color-picker" role="radiogroup" aria-label="色">
+            {COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={color === c.id}
+                aria-label={c.label}
+                title={c.label}
+                className="color-swatch"
+                onClick={() => setColor(c.id)}
+              >
+                <ColorDot color={c.id} size={26} />
+              </button>
+            ))}
+          </div>
+          <span className="hint">いちばん広く使われている色を選んでください。柄物や3色以上は「マルチ・柄」</span>
         </div>
 
         <label>
@@ -267,7 +323,7 @@ export default function SellPage({ editing }: { editing?: Item }) {
             {showDetail ? '実寸の入力を閉じる' : '実寸を入力する'}
           </button>
         </div>
-        {showDetail && !category && <p className="muted" style={{ margin: 0 }}>先に「服の種類」を選んでください</p>}
+        {showDetail && !category && <p className="muted" style={{ margin: 0 }}>先に「分類」を選んでください</p>}
         {showDetail && category === 'tops' && (
           <div className="measure-grid">{TOP_FIELDS.map(([key, label]) => measureInput(key, label))}</div>
         )}

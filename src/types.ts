@@ -18,7 +18,10 @@ export type Item = {
   seller_name: string
   title: string
   description: string
-  category: Category
+  category: Category // tops / bottoms(試着・サイズで使う。小分類から決まる)
+  subcategory: string // 小分類(knit・slacks など。catalog.ts)
+  color: string // 色(black など。古い商品は "")
+    gender: string // mens / womens / unisex
   price: number
   size_label: string
   brand: string | null
@@ -137,5 +140,12 @@ export type ListingDraft = MarketAdvice & {
   title: string
   description: string
   category: Category
+    subcategory: string
+  color: string
+    gender: string
   brand: string // 分からなければ ""
 }
+
+// AI に探してもらった結果
+export type SearchPick = { item: Item; reason: string }
+export type AiSearchResult = { message: string; picks: SearchPick[] }

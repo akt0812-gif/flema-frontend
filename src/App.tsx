@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { type ReactNode } from 'react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
 import { useCart } from './cart'
 import { useRealtime } from './realtime'
+import SearchBar from './SearchBar'
 import ItemListPage from './pages/ItemListPage'
 import ItemDetailPage from './pages/ItemDetailPage'
 import SellPage from './pages/SellPage'
@@ -16,33 +17,16 @@ function Header() {
   const { user, profile, logout } = useAuth()
   const { items: cartItems } = useCart()
   const { unread, notices } = useRealtime()
-  const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const [q, setQ] = useState(params.get('q') ?? '')
-
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault()
-    const t = q.trim()
-    navigate(t ? `/?q=${encodeURIComponent(t)}` : '/')
-  }
 
   return (
     <header className="header">
       <Link to="/" className="logo">flema</Link>
-      <form className="search" role="search" onSubmit={handleSearch}>
-        <input
-          type="search"
-          aria-label="服を探す"
-          placeholder="服の名前やブランドで探す"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </form>
+      <SearchBar />
       <nav className="nav">
         {user ? (
           <>
             <Link to="/mypage" className="nav-user">{profile?.name ?? 'マイページ'}</Link>
-                        <Link to="/notifications" className="nav-user" aria-label={`お知らせ(新着${notices}件)`}>
+            <Link to="/notifications" className="nav-user" aria-label={`お知らせ(新着${notices}件)`}>
               お知らせ
               {notices > 0 && <span className="count-badge">{notices}</span>}
             </Link>
@@ -81,7 +65,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ItemListPage />} />
         <Route path="/items/:id" element={<ItemDetailPage />} />
-                <Route path="/items/:id/edit" element={<RequireLogin><EditItemPage /></RequireLogin>} />
+        <Route path="/items/:id/edit" element={<RequireLogin><EditItemPage /></RequireLogin>} />
         <Route path="/notifications" element={<RequireLogin><NotificationsPage /></RequireLogin>} />
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />

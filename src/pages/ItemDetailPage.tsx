@@ -11,7 +11,9 @@ import OfferSection from '../OfferSection'
 import OutfitSection from '../OutfitSection'
 import SizeSection from '../SizeSection'
 import TryOnModal from '../TryOnModal'
-import { CATEGORY_LABELS, type Item } from '../types'
+import { findColor, findGender, findSub, kindLabel } from '../catalog'
+import ColorDot from '../ColorDot'
+import type { Item } from '../types'
 
 export default function ItemDetailPage() {
   const { id } = useParams()
@@ -191,8 +193,29 @@ export default function ItemDetailPage() {
         <dl className="spec">
           <dt>サイズ</dt>
           <dd>{item.size_label}</dd>
-          <dt>種類</dt>
-          <dd>{CATEGORY_LABELS[item.category]}</dd>
+                    {findGender(item.gender) && (
+            <>
+              <dt>対象</dt>
+              <dd>{findGender(item.gender)?.label}</dd>
+            </>
+          )}
+                    <dt>分類</dt>
+          <dd>
+            {findSub(item.subcategory) ? (
+              <Link to={`/?sub=${item.subcategory}`} className="text-link">{kindLabel(item)}</Link>
+            ) : (
+              kindLabel(item)
+            )}
+          </dd>
+          {findColor(item.color) && (
+            <>
+              <dt>色</dt>
+              <dd className="color-value">
+                <ColorDot color={item.color} />
+                {findColor(item.color)?.label}
+              </dd>
+            </>
+          )}
           {item.brand && (
             <>
               <dt>ブランド</dt>

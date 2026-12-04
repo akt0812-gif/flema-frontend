@@ -1,8 +1,11 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import AiSearch from '../AiSearch'
 import { apiFetch } from '../api'
+import { GROUPS, findGroup, findSub } from '../catalog'
+import ColorFilter from '../ColorFilter'
 import ItemCard from '../ItemCard'
-import { CATEGORY_LABELS, SIZE_LABELS, type Category, type Item } from '../types'
+import { SIZE_LABELS, type Item } from '../types'
 
 const SORTS = [
   ['', '新しい順'],
@@ -11,22 +14,52 @@ const SORTS = [
   ['likes', 'いいねが多い順'],
 ] as const
 
-// URL に残す条件(?q=&category=&size=&min_price=&max_price=&on_sale=1&sort=)
-const FILTER_KEYS = ['category', 'size', 'min_price', 'max_price', 'on_sale', 'sort'] as const
+// 一番上のタブ(男女兼用の服は、メンズでもレディースでも出る)
+const GENDER_TABS = [
+  ['', 'すべて'],
+  ['mens', 'メンズ'],
+  ['womens', 'レディース'],
+] as const
+
+// URL に残す条件(?q=&gender=&group=&sub=&color=&size=&min_price=&max_price=&on_sale=1&sort=)
+// 「条件をクリア」で消すのは、上の横並びの条件だけ(左の分類は残す)
+const FILTER_KEYS = ['color', 'size', 'min_price', 'max_price', 'on_sale', 'sort'] as const
+
+const SIDEBAR_KEY = 'flema.sidebar'
+
+// 左の分類を出しておくか(パソコンでは前回のまま。スマホでは最初は隠す)
+function initialSidebarOpen() {
+  if (window.matchMedia('(max-width: 760px)').matches) return false
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
+  } catch {
+    return true
+  }
+}
 
 export default function ItemListPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
-  const category = params.get('category') ?? ''
+  const gender = params.get('gender') ?? ''
+  const group = params.get('group') ?? ''
+  const sub = params.get('sub') ?? ''
+  const colors = (params.get('color') ?? '').split(',').filter(Boolean)
   const size = params.get('size') ?? ''
   const minPrice = params.get('min_price') ?? ''
   const maxPrice = params.get('max_price') ?? ''
   const onSale = params.get('on_sale') === '1'
   const sort = params.get('sort') ?? ''
-  const queryString = params.toString()
+  const ai = params.get('ai') ?? '' // ヘッダーの「AI に聞く」で頼んだ言葉
+
+  // 一覧を取るときは、AI の頼み(?ai=)は送らない
+  const listParams = new URLSearchParams(params)
+  listParams.delete('ai')
+  const queryString = listParams.toString()
 
   const [items, setItems] = useState<Item[] | null>(null)
   const [error, setError] = useState('')
+  const [sidebarOpen, setSidebarOpen] = useState(initialSidebarOpen)
+  const [openGroup, setOpenGroup] = useState('') // スマホで開いている大分類(パソコンはカーソルを合わせると開く)
 
   useEffect(() => {
     let cancelled = false
@@ -48,85 +81,213 @@ export default function ItemListPage() {
     }
   }, [queryString])
 
-  // 条件を1つ変える(空なら URL から消す)。履歴は増やさない
-  const setParam = (key: string, value: string) => {
+  // 条件をまとめて変える(空なら URL から消す)。履歴は増やさない
+  const setParamsWith = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
     setParams(next, { replace: true })
+  }
+  const setParam = (key: string, value: string) => setParamsWith({ [key]: value })
+
+  // 色は、押すたびに選ぶ・外すを切り替える(いくつでも選べる)
+  const toggleColor = (id: string) => {
+    const next = colors.includes(id) ? colors.filter((c) => c !== id) : [...colors, id]
+    setParam('color', next.join(','))
+  }
+
+  const toggleSidebar = (open: boolean) => {
+    setSidebarOpen(open)
+    if (window.matchMedia('(max-width: 760px)').matches) return
+    try {
+      localStorage.setItem(SIDEBAR_KEY, open ? 'open' : 'closed')
+    } catch {
+      // 保存できなくても、画面の動きは変わらない
+    }
+  }
+
+  // 分類を選ぶ(開いていた小分類の欄は閉じる。スマホでは引き出しも閉じる)
+  const pickCategory = (groupId: string, subId: string) => {
+    setParamsWith({ group: groupId, sub: subId })
+    setOpenGroup('')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    if (window.matchMedia('(max-width: 760px)').matches) setSidebarOpen(false)
   }
 
   const hasFilter = FILTER_KEYS.some((k) => params.has(k))
-  const clearFilters = () => {
-    const next = new URLSearchParams(params)
-    FILTER_KEYS.forEach((k) => next.delete(k))
-    setParams(next, { replace: true })
-  }
+  const clearFilters = () => setParamsWith(Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])))
+
+  // AI の結果を閉じる(URL から ?ai= を消す)
+  const closeAi = () => setParam('ai', '')
+
+  const current = findSub(sub)
+  const currentGroup = current?.group ?? findGroup(group)
+  const title = q ? `「${q}」の検索結果` : (current?.sub.label ?? currentGroup?.label ?? '新着の服')
 
   return (
-    <main className="container">
-      <h1 className="page-title">{q ? `「${q}」の検索結果` : '新着の服'}</h1>
-
-      <div className="filters" role="group" aria-label="絞り込みと並べ替え">
-        <div className="segmented" role="group" aria-label="種類">
-          {(['', 'tops', 'bottoms'] as const).map((c) => (
-            <button key={c} type="button" aria-pressed={category === c} onClick={() => setParam('category', c)}>
-              {c ? CATEGORY_LABELS[c as Category] : 'すべて'}
-            </button>
-          ))}
-        </div>
-
-        <select aria-label="サイズ" className="filter-select" value={size} onChange={(e) => setParam('size', e.target.value)}>
-          <option value="">サイズ: すべて</option>
-          {SIZE_LABELS.map((s) => (
-            <option key={s} value={s}>
-              サイズ: {s}
-            </option>
-          ))}
-        </select>
-
-        <div className="range filter-price">
-          <PriceInput key={`min-${minPrice}`} label="下限" value={minPrice} onCommit={(v) => setParam('min_price', v)} />
-          <span aria-hidden="true">〜</span>
-          <PriceInput key={`max-${maxPrice}`} label="上限" value={maxPrice} onCommit={(v) => setParam('max_price', v)} />
-        </div>
-
-        <label className="filter-check">
-          <input type="checkbox" checked={onSale} onChange={(e) => setParam('on_sale', e.target.checked ? '1' : '')} />
-          販売中のみ
-        </label>
-
-        {hasFilter && (
-          <button type="button" className="text-button" onClick={clearFilters}>
-            条件をクリア
+    <main className="container container-wide">
+      <nav className="gender-tabs" aria-label="メンズ・レディース">
+        {GENDER_TABS.map(([id, label]) => (
+          <button key={id} type="button" aria-current={gender === id ? 'true' : undefined} onClick={() => setParam('gender', id)}>
+            {label}
           </button>
+        ))}
+      </nav>
+
+      {ai && <AiSearch key={ai} query={ai} onClose={closeAi} />}
+
+      <div className={sidebarOpen ? 'list-layout' : 'list-layout is-collapsed'}>
+        {sidebarOpen && (
+          <>
+            {/* スマホでは上に重なるので、外側を押したら閉じる */}
+            <div className="sidebar-backdrop" onClick={() => toggleSidebar(false)} aria-hidden="true" />
+            <aside className="category-sidebar" aria-label="分類">
+              <div className="sidebar-head">
+                <span>分類から探す</span>
+                <button type="button" className="sidebar-close" onClick={() => toggleSidebar(false)} aria-label="分類を隠す" title="分類を隠す">
+                  <ChevronIcon dir="left" />
+                </button>
+              </div>
+              <nav className="category-tree">
+                <button type="button" className="tree-all" aria-current={!currentGroup ? 'true' : undefined} onClick={() => pickCategory('', '')}>
+                  すべての服
+                </button>
+                {GROUPS.map((g) => {
+                  const selected = currentGroup?.id === g.id
+                  const isOpen = openGroup === g.id
+                  return (
+                    <div key={g.id} className={isOpen ? 'tree-group is-open' : 'tree-group'}>
+                      {/* 押しても絞り込まない。パソコンはカーソルを合わせると、スマホは押すと、小分類の欄が開く */}
+                      <button
+                        type="button"
+                        className="tree-group-button"
+                        aria-current={selected ? 'true' : undefined}
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenGroup(isOpen ? '' : g.id)}
+                      >
+                        <span className="tree-group-text">
+                          {g.label}
+                          {selected && current && <small className="tree-picked">{current.sub.label}</small>}
+                        </span>
+                        <ChevronIcon dir="right" />
+                      </button>
+                      <div className="tree-flyout">
+                        <div className="tree-flyout-panel">
+                          <button
+                            type="button"
+                            className="tree-flyout-all"
+                            aria-current={selected && !current ? 'true' : undefined}
+                            onClick={() => pickCategory(g.id, '')}
+                          >
+                            {g.label}すべて
+                          </button>
+                          {g.subs.length > 1 && (
+                            <ul className="tree-subs">
+                              {g.subs.map((s) => (
+                                <li key={s.id}>
+                                  <button type="button" aria-current={sub === s.id ? 'true' : undefined} onClick={() => pickCategory(g.id, s.id)}>
+                                    {s.label}
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </nav>
+            </aside>
+          </>
         )}
 
-        <select aria-label="並べ替え" className="filter-select filter-sort" value={sort} onChange={(e) => setParam('sort', e.target.value)}>
-          {SORTS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+        <div className="list-main">
+          <div className="list-head">
+            {!sidebarOpen && (
+              <button type="button" className="sidebar-open" onClick={() => toggleSidebar(true)}>
+                <MenuIcon />
+                分類
+              </button>
+            )}
+            <div>
+              {currentGroup && (
+                <p className="breadcrumb">
+                  <button type="button" className="text-button" onClick={() => pickCategory('', '')}>
+                    すべての服
+                  </button>
+                  {current && (
+                    <>
+                      <span aria-hidden="true">›</span>
+                      <button type="button" className="text-button" onClick={() => pickCategory(current.group.id, '')}>
+                        {current.group.label}
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
+              <h1 className="page-title">{title}</h1>
+            </div>
+          </div>
 
-      {error && <p className="error">{error}</p>}
-      {!items && !error && <p className="muted">読み込み中…</p>}
-      {items && !error && items.length > 0 && <p className="muted result-count">{items.length}着</p>}
-      {items && !error && items.length === 0 && (
-        <div className="empty">
-          <p>
-            {q || hasFilter
-              ? '条件に合う服は見つかりませんでした。言葉や条件を変えてみてください。'
-              : 'まだ出品がありません。右上の「出品」から最初の1着を出品できます。'}
-          </p>
+          <div className="filters" role="group" aria-label="絞り込みと並べ替え">
+            <ColorFilter selected={colors} onToggle={toggleColor} onClear={() => setParam('color', '')} />
+
+            <select aria-label="サイズ" className="filter-select" value={size} onChange={(e) => setParam('size', e.target.value)}>
+              <option value="">サイズ: すべて</option>
+              {SIZE_LABELS.map((s) => (
+                <option key={s} value={s}>
+                  サイズ: {s}
+                </option>
+              ))}
+            </select>
+
+            <div className="range filter-price">
+              <PriceInput key={`min-${minPrice}`} label="下限" value={minPrice} onCommit={(v) => setParam('min_price', v)} />
+              <span aria-hidden="true">〜</span>
+              <PriceInput key={`max-${maxPrice}`} label="上限" value={maxPrice} onCommit={(v) => setParam('max_price', v)} />
+            </div>
+
+            <label className="filter-check">
+              <input type="checkbox" checked={onSale} onChange={(e) => setParam('on_sale', e.target.checked ? '1' : '')} />
+              販売中のみ
+            </label>
+
+            {hasFilter && (
+              <button type="button" className="text-button" onClick={clearFilters}>
+                条件をクリア
+              </button>
+            )}
+
+            <select aria-label="並べ替え" className="filter-select filter-sort" value={sort} onChange={(e) => setParam('sort', e.target.value)}>
+              {SORTS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {error && <p className="error">{error}</p>}
+          {!items && !error && <p className="muted">読み込み中…</p>}
+          {items && !error && items.length > 0 && <p className="muted result-count">{items.length}着</p>}
+          {items && !error && items.length === 0 && (
+            <div className="empty">
+              <p>
+                {q || hasFilter || currentGroup || gender
+                  ? '条件に合う服は見つかりませんでした。分類や条件を変えてみてください。'
+                  : 'まだ出品がありません。右上の「出品」から最初の1着を出品できます。'}
+              </p>
+            </div>
+          )}
+          <div className="grid">
+            {items?.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
         </div>
-      )}
-      <div className="grid">
-        {items?.map((item) => (
-          <ItemCard key={item.id} item={item} />
-        ))}
       </div>
     </main>
   )
@@ -157,5 +318,22 @@ function PriceInput({ label, value, onCommit }: { label: string; value: string; 
       onBlur={commit}
       onKeyDown={onKeyDown}
     />
+  )
+}
+
+function ChevronIcon({ dir }: { dir: 'left' | 'right' | 'down' }) {
+  const d = { left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', down: 'M6 9l6 6 6-6' }[dir]
+  return (
+    <svg className="chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  )
+}
+
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M4 7h16M4 12h16M4 17h10" />
+    </svg>
   )
 }
