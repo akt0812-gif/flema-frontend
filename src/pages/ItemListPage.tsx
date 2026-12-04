@@ -1,11 +1,12 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AiSearch from '../AiSearch'
 import { apiFetch } from '../api'
 import { GROUPS, findGroup, findSub } from '../catalog'
 import ColorFilter from '../ColorFilter'
 import ItemCard from '../ItemCard'
-import { SIZE_LABELS, type Item } from '../types'
+import PhotoSearchResults from '../PhotoSearchResults'
+import { SIZE_LABELS, type Item, type PhotoSearch } from '../types'
 
 const SORTS = [
   ['', '新しい順'],
@@ -39,6 +40,10 @@ function initialSidebarOpen() {
 
 export default function ItemListPage() {
   const [params, setParams] = useSearchParams()
+    const location = useLocation()
+  const navigate = useNavigate()
+  // 写真で探した結果(ヘッダーのカメラから、ページの移動に持たせて渡される)
+  const photoSearch = (location.state as { photoSearch?: PhotoSearch } | null)?.photoSearch
   const q = params.get('q') ?? ''
   const gender = params.get('gender') ?? ''
   const group = params.get('group') ?? ''
@@ -88,7 +93,7 @@ export default function ItemListPage() {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    setParams(next, { replace: true })
+        setParams(next, { replace: true, state: location.state }) // 写真で探した結果は残す
   }
   const setParam = (key: string, value: string) => setParamsWith({ [key]: value })
 
@@ -121,6 +126,8 @@ export default function ItemListPage() {
 
   // AI の結果を閉じる(URL から ?ai= を消す)
   const closeAi = () => setParam('ai', '')
+    // 写真で探した結果を閉じる(ページの移動に持たせた結果を消す)
+  const closePhoto = () => navigate({ search: location.search }, { replace: true, state: null })
 
   const current = findSub(sub)
   const currentGroup = current?.group ?? findGroup(group)
@@ -135,7 +142,7 @@ export default function ItemListPage() {
           </button>
         ))}
       </nav>
-
+      {photoSearch && <PhotoSearchResults search={photoSearch} onClose={closePhoto} />}
       {ai && <AiSearch key={ai} query={ai} onClose={closeAi} />}
 
       <div className={sidebarOpen ? 'list-layout' : 'list-layout is-collapsed'}>

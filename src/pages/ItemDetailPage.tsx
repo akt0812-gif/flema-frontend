@@ -10,6 +10,7 @@ import MessageSection from '../MessageSection'
 import OfferSection from '../OfferSection'
 import OutfitSection from '../OutfitSection'
 import SizeSection from '../SizeSection'
+import TradeSection from '../TradeSection'
 import TryOnModal from '../TryOnModal'
 import { findColor, findGender, findSub, kindLabel } from '../catalog'
 import ColorDot from '../ColorDot'
@@ -229,10 +230,15 @@ export default function ItemDetailPage() {
             </>
           )}
           <dt>出品者</dt>
-          <dd>{item.seller_name}</dd>
+                    <dd>
+            <Link to={`/users/${item.seller_id}`} className="text-link">
+              {item.seller_name}
+            </Link>
+          </dd>
         </dl>
 
         <p className="description">{item.description}</p>
+                <TradeSection item={item} />
         <OfferSection item={item} />
         <OutfitSection item={item} onTryOn={(extras) => setTryOnExtras(extras)} />
         <SizeSection item={item} />

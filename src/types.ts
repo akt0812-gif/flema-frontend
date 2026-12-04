@@ -2,6 +2,7 @@ export type AppUser = {
   id: string
   name: string
   email: string
+    bio: string // 自己紹介(出品者のページに出る)
   created_at: string
 }
 
@@ -149,3 +150,43 @@ export type ListingDraft = MarketAdvice & {
 // AI に探してもらった結果
 export type SearchPick = { item: Item; reason: string }
 export type AiSearchResult = { message: string; picks: SearchPick[] }
+
+// 写真で探した結果(トップに出すため、ページの移動に持たせて渡す)
+export type PhotoSearchMode = 'similar' | 'match'
+export type PhotoSearch = { mode: PhotoSearchMode; thumb: string; result: AiSearchResult }
+
+// 取引の評価
+export type Review = {
+  rating: 'good' | 'bad'
+  comment: string
+  role: 'buyer' | 'seller' // 評価した人が購入者か出品者か
+  reviewer_name: string
+  item_title?: string
+  created_at: string
+}
+
+// 取引の様子(購入者と出品者だけが見られる)
+export type Trade = {
+  status: 'purchased' | 'shipped' | 'received' | 'completed'
+  role: 'buyer' | 'seller' // 見ている人
+  buyer_id: string
+  buyer_name: string
+  seller_name: string
+  purchased_at: string
+  shipped_at: string | null
+  received_at: string | null
+  my_review: Review | null
+  their_review: Review | null
+}
+
+// 出品者のページ
+export type PublicProfile = {
+  id: string
+  name: string
+  bio: string
+  created_at: string
+  good_count: number
+  bad_count: number
+  reviews: Review[]
+  items: Item[]
+}

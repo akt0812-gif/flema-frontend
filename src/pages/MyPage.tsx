@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import ItemCard from '../ItemCard'
+import ProfileEditor from '../ProfileEditor'
 import type { Item, Offer, Thread } from '../types'
 
 type Tab = 'selling' | 'purchased' | 'liked' | 'threads'
@@ -77,6 +78,8 @@ export default function MyPage() {
   return (
     <main className="container">
       <h1 className="page-title">{profile ? `${profile.name} さんのマイページ` : 'マイページ'}</h1>
+
+      <ProfileEditor key={profile?.id ?? ''} />
 
       <div className="segmented" role="group" aria-label="表示する一覧" style={{ marginBottom: 28 }}>
         {TABS.map(([key, label]) => (

@@ -580,3 +580,53 @@ button:disabled { opacity: 0.45; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .search-bar.is-listening .mic, .ai-skeleton, .typing { animation: none; }
 }
+
+/* ---------- 写真で探す ---------- */
+.photo-search { max-width: 620px; }
+.photo-search-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+.photo-search-preview { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-m); background: var(--surface); object-fit: cover; }
+.photo-search-fields { display: grid; gap: 14px; }
+.photo-search-fields label { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+.ai-results-thumb { flex-shrink: 0; width: 56px; height: 56px; border-radius: var(--radius-s); object-fit: cover; }
+.ai-results-query .sparkle { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; color: var(--ai); }
+@media (max-width: 760px) {
+  .photo-search-body { grid-template-columns: 1fr; }
+  .photo-search-preview { width: 160px; }
+}
+@media (max-width: 420px) {
+  /* とても狭い画面では、入力欄を広く取るため、虫めがねと「AI に聞く」の文字を隠す(✦ マークは残す) */
+  .search-glass, .ask-ai-label { display: none; }
+  .ask-ai-button { width: 38px; padding: 0; justify-content: center; }
+}
+
+/* ---------- 取引の状況 ---------- */
+.trade-steps { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
+.trade-steps li { position: relative; display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+.trade-steps li::before { position: absolute; top: 7px; right: 50%; left: -50%; height: 2px; background: var(--line); content: ''; }
+.trade-steps li:first-child::before { display: none; }
+.trade-steps li.is-done::before, .trade-steps li.is-current::before { background: var(--ink); }
+.trade-dot { position: relative; z-index: 1; width: 16px; height: 16px; border: 2px solid var(--line); border-radius: 50%; background: var(--bg); }
+.trade-steps li.is-done { color: var(--ink); }
+.trade-steps li.is-done .trade-dot { border-color: var(--ink); background: var(--ink); }
+.trade-steps li.is-current { color: var(--accent); }
+.trade-steps li.is-current .trade-dot { border-color: var(--accent); }
+.trade-complete { font-weight: 700; }
+
+/* 評価 */
+.review-card { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-m); }
+.review-card p { margin: 0; white-space: pre-wrap; }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.85rem; }
+.review-rating { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.review-rating.is-good { background: #e3f4e8; color: #1e7a3c; }
+.review-rating.is-bad { background: #fbe9ea; color: var(--danger); }
+.review-list { display: grid; gap: 10px; }
+
+/* 出品者のページ */
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; }
+.profile-avatar { display: grid; flex-shrink: 0; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 1.6rem; font-weight: 700; }
+.profile-text { display: grid; flex: 1; gap: 8px; min-width: 0; }
+.profile-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 0.85rem; }
+.profile-bio { margin: 0; white-space: pre-wrap; }
+.profile-editor { margin-bottom: 28px; }
+.profile-editor textarea { background: var(--bg); }
+.profile-editor-foot { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }

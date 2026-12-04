@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from './auth'
+import PhotoSearchModal from './PhotoSearchModal'
 import { createRecognition, speechAvailable } from './speech'
 
 const EXAMPLES = ['黒いスラックスに合う白っぽいトップス', '5000円以下のきれいめなシャツ', '冬に着られるあたたかい服']
 
-// ヘッダーの検索バー。Enter は名前で探す、「AI に聞く」かマイクは AI が探す(結果はトップに出る)
+// ヘッダーの検索バー。左の「AI に聞く」・マイク・カメラは AI が探す(結果はトップに出る)。仕切りの右は、Enter か「検索」で名前で探す
 export default function SearchBar() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -16,6 +17,8 @@ export default function SearchBar() {
   const [micError, setMicError] = useState('')
   const recognitionRef = useRef<ReturnType<typeof createRecognition>>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [photo, setPhoto] = useState<File | null>(null) // 写真で探すときに選んだ写真
   const canSpeak = speechAvailable()
 
   // 画面を離れるときは、聞き取りを止める
@@ -77,6 +80,24 @@ export default function SearchBar() {
     r.start()
   }
 
+  // カメラ: 写真を選ぶ画面を開く(ログインしていなければ、ログインへ)
+  const handleCamera = () => {
+    if (!user) {
+      navigate('/login', { state: { from: '/' } })
+      return
+    }
+    fileRef.current?.click()
+  }
+
+  // 写真を選んだら、探し方を選ぶ小窓を出す
+  const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = '' // 同じ写真をもう一度選んでも反応するように
+    if (!f) return
+    if (!f.type.startsWith('image/')) return
+    setPhoto(f)
+  }
+
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') inputRef.current?.blur()
   }
@@ -86,8 +107,8 @@ export default function SearchBar() {
 
   return (
     <div className="search">
-            <form className={listening ? 'search-bar is-listening' : 'search-bar'} role="search" onSubmit={searchByName}>
-        {/* 左: AI で探す(ボタンとマイク) */}
+      <form className={listening ? 'search-bar is-listening' : 'search-bar'} role="search" onSubmit={searchByName}>
+        {/* 左: AI で探す(ボタン・マイク・カメラ) */}
         <button
           type="button"
           className="ask-ai-button"
@@ -110,6 +131,16 @@ export default function SearchBar() {
             <MicIcon />
           </button>
         )}
+        <button
+          type="button"
+          className="search-icon-button"
+          onClick={handleCamera}
+          aria-label="写真で AI に探してもらう"
+          title="写真で AI に探してもらう"
+        >
+          <CameraIcon />
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhotoChange} />
 
         {/* 仕切り: ここから右は、ふつうの検索 */}
         <span className="search-divider" aria-hidden="true" />
@@ -133,6 +164,8 @@ export default function SearchBar() {
           検索
         </button>
       </form>
+
+      {photo && <PhotoSearchModal key={photo.name + photo.lastModified} file={photo} onClose={() => setPhoto(null)} />}
 
       {panel && (
         <div className="search-panel" aria-live="polite">
@@ -177,6 +210,15 @@ function SearchIcon() {
     <svg className="search-glass" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <circle cx="11" cy="11" r="6.5" />
       <path d="M16 16l4.5 4.5" />
+    </svg>
+  )
+}
+
+function CameraIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
     </svg>
   )
 }

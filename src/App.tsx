@@ -12,6 +12,7 @@ import MyPage from './pages/MyPage'
 import CartPage from './pages/CartPage'
 import EditItemPage from './pages/EditItemPage'
 import NotificationsPage from './pages/NotificationsPage'
+import UserPage from './pages/UserPage'
 
 function Header() {
   const { user, profile, logout } = useAuth()
@@ -70,6 +71,7 @@ export default function App() {
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
         <Route path="/cart" element={<RequireLogin><CartPage /></RequireLogin>} />
+        <Route path="/users/:id" element={<UserPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<p className="container muted">ページが見つかりません</p>} />
       </Routes>
