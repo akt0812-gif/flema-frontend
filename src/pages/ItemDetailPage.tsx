@@ -239,8 +239,8 @@ export default function ItemDetailPage() {
 
         <p className="description">{item.description}</p>
                 <TradeSection item={item} />
-        <OfferSection item={item} />
-        <OutfitSection item={item} onTryOn={(extras) => setTryOnExtras(extras)} />
+                {item.status !== 'sold' && <OfferSection item={item} />}
+        {item.status !== 'sold' && <OutfitSection item={item} onTryOn={(extras) => setTryOnExtras(extras)} />}
         <SizeSection item={item} />
         <MessageSection item={item} />
       </div>
