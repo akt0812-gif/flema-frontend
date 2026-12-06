@@ -4,7 +4,7 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { storage } from '../firebase'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
-import { toJpegBase64 } from '../images'
+import { toJpegBase64, toJpegBlob } from '../images'
 import { COLORS, GENDERS, GROUPS, findColor, findGender, findSub, kindLabel } from '../catalog'
 import ColorDot from '../ColorDot'
 import { SIZE_LABELS, type Item, type ListingDraft } from '../types'
@@ -70,20 +70,25 @@ export default function SellPage({ editing }: { editing?: Item }) {
     setDraftError('')
   }
 
-  // 写真を AI に見せて、下書きを作ってもらう(写真はまだ保存しない)
+    // 写真を AI に見せて、下書きを作ってもらう(新しい写真はまだ保存しない)
+  // 編集で写真を選び直していないときは、今出品している写真を使う
   const handleDraft = async () => {
-    if (!file) return
+    if (!file && !editing) return
     setDrafting(true)
     setDraftError('')
     setDraft(null)
     try {
-      let image: string
-      try {
-        image = await toJpegBase64(file)
-      } catch {
-        throw new Error('この写真は読み込めませんでした。JPEG か PNG の写真を選んでください')
+      let body: { image?: string; image_url?: string }
+      if (file) {
+        try {
+          body = { image: await toJpegBase64(file) }
+        } catch {
+          throw new Error('この写真は読み込めませんでした。JPEG か PNG の写真を選んでください')
+        }
+      } else {
+        body = { image_url: editing?.image_url }
       }
-      setDraft(await apiFetch<ListingDraft>('/listing-assist', { method: 'POST', body: JSON.stringify({ image }) }))
+      setDraft(await apiFetch<ListingDraft>('/listing-assist', { method: 'POST', body: JSON.stringify(body) }))
     } catch (e) {
       setDraftError((e as Error).message)
     } finally {
@@ -100,8 +105,10 @@ export default function SellPage({ editing }: { editing?: Item }) {
     setColor(draft.color)
         setGender(draft.gender)
     if (draft.brand) setBrand(draft.brand)
-    const mid = Math.round((draft.market_low + draft.market_high) / 2 / 100) * 100
-    setPrice(String(Math.max(300, mid)))
+    if (!editing) {
+      const mid = Math.round((draft.market_low + draft.market_high) / 2 / 100) * 100
+      setPrice(String(Math.max(300, mid)))
+    }
     setDraft(null)
   }
 
@@ -155,9 +162,15 @@ export default function SellPage({ editing }: { editing?: Item }) {
       // 1. 写真を Firebase Storage の items/{自分のID}/ に置く(編集で写真を変えないときは、今の写真のまま)
       let imageUrl = editing?.image_url ?? ''
       if (file) {
-        const ext = file.name.includes('.') ? file.name.split('.').pop() : 'jpg'
-        const path = `items/${user.uid}/${crypto.randomUUID()}.${ext}`
-        const snapshot = await uploadBytes(ref(storage, path), file, { contentType: file.type })
+        // 写真を作り直してから置く(撮った場所などの情報を消し、大きさも縮める)
+        let jpeg: Blob
+        try {
+          jpeg = await toJpegBlob(file)
+        } catch {
+          throw new Error('この写真は読み込めませんでした。JPEG か PNG の写真を選んでください')
+        }
+        const path = `items/${user.uid}/${crypto.randomUUID()}.jpg`
+        const snapshot = await uploadBytes(ref(storage, path), jpeg, { contentType: 'image/jpeg' })
         imageUrl = await getDownloadURL(snapshot.ref)
       }
 
@@ -203,12 +216,15 @@ export default function SellPage({ editing }: { editing?: Item }) {
         </label>
         {(preview || editing) && <img src={preview || editing?.image_url} alt="商品の写真" className="preview" />}
 
-        {file && (
+        {(file || editing) && (
           <div className="field">
             <button type="button" className="btn btn-ai" style={{ justifySelf: 'start' }} onClick={handleDraft} disabled={drafting}>
               {drafting ? 'AI が写真を見ています…' : draft ? 'もう一度下書きしてもらう' : 'AI に下書きしてもらう'}
             </button>
-            <span className="hint">写真から、商品名・説明・分類・色・ブランド・値段の目安を AI が下書きします(10秒ほど)</span>
+             <span className="hint">
+              写真から、商品名・説明・分類・色・メンズ/レディース・ブランド・値段の目安を AI が下書きします(10秒ほど)
+              {editing && !file && '。今の写真を使います。値段は変わりません'}
+            </span>
             {draftError && <p className="error">{draftError}</p>}
           </div>
         )}
