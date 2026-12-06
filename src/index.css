@@ -657,3 +657,32 @@ button:disabled { opacity: 0.45; cursor: default; }
   .admin-row { grid-template-columns: 80px minmax(0, 1fr); }
   .admin-photo { width: 80px; height: 80px; }
 }
+
+/* ---------- まとめて出品 ---------- */
+.bulk-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.bulk-toolbar { position: sticky; top: 72px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; padding: 12px 0; background: var(--bg); }
+.bulk-pick { cursor: pointer; }
+.bulk-size { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+.bulk-size select { width: auto; padding: 8px 12px; }
+.bulk-count { font-size: 0.9rem; }
+.bulk-list { display: grid; gap: 12px; }
+.bulk-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-m); }
+.bulk-row.is-failed { border-color: var(--danger); }
+.bulk-row.is-done { opacity: 0.75; }
+.bulk-photo { width: 112px; height: 140px; border-radius: var(--radius-s); background: var(--surface); object-fit: cover; }
+.bulk-body { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.bulk-body p { margin: 0; }
+.bulk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bulk-line select { width: auto; padding: 7px 10px; font-size: 0.88rem; }
+.bulk-title { flex: 1; min-width: 180px; padding: 8px 12px; font-weight: 600; }
+.bulk-price { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.bulk-price input { width: 110px; padding: 8px 10px; }
+.bulk-color { display: inline-flex; align-items: center; gap: 6px; }
+.bulk-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 0.85rem; }
+.bulk-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--line); background: var(--bg); }
+.bulk-foot .fine-print { flex: 1; min-width: 240px; margin: 0; }
+@media (max-width: 760px) {
+  .bulk-toolbar { top: 120px; }
+  .bulk-row { grid-template-columns: 80px minmax(0, 1fr); }
+  .bulk-photo { width: 80px; height: 100px; }
+}

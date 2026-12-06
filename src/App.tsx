@@ -14,6 +14,7 @@ import EditItemPage from './pages/EditItemPage'
 import NotificationsPage from './pages/NotificationsPage'
 import UserPage from './pages/UserPage'
 import AdminPage from './pages/AdminPage'
+import BulkSellPage from './pages/BulkSellPage'
 
 function Header() {
   const { user, profile, logout } = useAuth()
@@ -75,6 +76,7 @@ export default function App() {
         <Route path="/items/:id/edit" element={<RequireLogin><EditItemPage /></RequireLogin>} />
         <Route path="/notifications" element={<RequireLogin><NotificationsPage /></RequireLogin>} />
         <Route path="/sell" element={<RequireLogin><SellPage /></RequireLogin>} />
+         <Route path="/sell/bulk" element={<RequireLogin><BulkSellPage /></RequireLogin>} />
         <Route path="/mypage" element={<RequireLogin><MyPage /></RequireLogin>} />
         <Route path="/cart" element={<RequireLogin><CartPage /></RequireLogin>} />
         <Route path="/users/:id" element={<UserPage />} />

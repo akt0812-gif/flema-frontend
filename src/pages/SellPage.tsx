@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { storage } from '../firebase'
 import { apiFetch } from '../api'
@@ -188,6 +188,11 @@ export default function SellPage({ editing }: { editing?: Item }) {
   return (
     <main className="container">
       <h1 className="page-title">{editing ? '出品した服を編集する' : '服を出品する'}</h1>
+            {!editing && (
+        <p className="notice" style={{ marginBottom: 24 }}>
+          何着もあるときは <Link to="/sell/bulk" className="text-link">まとめて出品</Link> が便利です。写真を選ぶだけで、AI が1着ずつ下書きします。
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="form">
         <label>
           商品の写真
