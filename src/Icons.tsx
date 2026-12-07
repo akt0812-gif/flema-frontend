@@ -8,16 +8,16 @@ const line = {
   strokeLinejoin: 'round' as const,
 }
 
-// flema のマーク: ハンガー(タブのアイコン public/favicon.svg と同じ形)
+// MIRRA のマーク: 上が丸い鏡を2枚並べて M。左の鏡に映りこみの線(タブのアイコン public/favicon.svg と同じ形)
 export function LogoMark() {
   return (
-    <svg className="logo-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--ink)" />
+    <svg className="logo-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#111111" />
       <path
-        d="M13.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .9-1 1.6v.9M16 14.3 6.6 20.6c-.9.6-.5 2 .6 2h17.6c1.1 0 1.5-1.4.6-2L16 14.3"
+        d="M14 49V28a9 9 0 0 1 18 0v21M32 49V28a9 9 0 0 1 18 0v21M19.5 35l5-5"
         fill="none"
-        stroke="#fff"
-        strokeWidth="2"
+        stroke="#F4F0E6"
+        strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

@@ -24,9 +24,9 @@ function Header() {
 
   return (
         <header className="header">
-      <Link to="/" className="logo" aria-label="flema トップへ">
+         <Link to="/" className="logo" aria-label="MIRRA トップへ">
         <LogoMark />
-        <span>flema</span>
+        <span>MIRRA</span>
       </Link>
       <SearchBar />
       <nav className="nav">

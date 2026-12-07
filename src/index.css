@@ -117,6 +117,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .logo { display: flex; align-items: center; gap: 8px; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.04em; }
 .logo-mark { flex-shrink: 0; }
+/* ロゴの文字: 細めのセリフ体を、字の間を空けて(index.html で読み込むフォント) */
+.logo span { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 600; letter-spacing: 0.12em; }
 .nav { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 0.9rem; white-space: nowrap; }
 .nav-user { color: var(--muted); font-weight: 600; }
 .nav-user:hover { color: var(--ink); }
