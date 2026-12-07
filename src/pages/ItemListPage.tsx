@@ -346,7 +346,7 @@ export default function ItemListPage() {
 // トップページの一番上の帯(何のアプリかを、最初に開いた人に伝える)
 function Hero() {
   return (
-    <section className="hero" aria-label="flema について">
+    <section className="hero" aria-label="MIRRA について">
       <h2 className="hero-title">
         買う前に、
         <br />
