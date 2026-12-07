@@ -28,6 +28,14 @@ const FILTER_KEYS = ['color', 'size', 'min_price', 'max_price', 'on_sale', 'sort
 
 const SIDEBAR_KEY = 'flema.sidebar'
 
+// トップページの棚に、1つの分類から出す服の数(横にスクロールして見られる)
+const SHELF_SIZE = 12
+
+// 服が入る大分類(古い服で小分類がなければ、トップス/パンツに入れる)
+function groupOf(item: Item) {
+  return findSub(item.subcategory)?.group.id ?? (item.category === 'bottoms' ? 'pants' : 'tops')
+}
+
 // 左の分類を出しておくか(パソコンでは前回のまま。スマホでは最初は隠す)
 function initialSidebarOpen() {
   if (window.matchMedia('(max-width: 760px)').matches) return false
@@ -133,6 +141,19 @@ export default function ItemListPage() {
   const currentGroup = current?.group ?? findGroup(group)
   const title = q ? `「${q}」の検索結果` : (current?.sub.label ?? currentGroup?.label ?? '新着の服')
 
+  // 何も絞り込んでいないトップページは、分類ごとの「棚」で見せる(メンズ・レディースのタブは効く)
+  const shelfMode = !q && !currentGroup && !hasFilter
+  const shelves = GROUPS.map((g) => {
+    const all = (items ?? []).filter((it) => groupOf(it) === g.id)
+    return { group: g, items: all.slice(0, SHELF_SIZE), total: all.length }
+  }).filter((s) => s.total > 0) // 服が1着もない分類は出さない
+
+  // 「もっと見る」: その分類の一覧に切りかえて、ページの上に戻る
+  const showGroup = (groupId: string) => {
+    pickCategory(groupId, '')
+    window.scrollTo({ top: 0 })
+  }
+
   return (
     <main className="container container-wide">
       <nav className="gender-tabs" aria-label="メンズ・レディース">
@@ -212,6 +233,7 @@ export default function ItemListPage() {
         )}
 
         <div className="list-main">
+          {shelfMode && !ai && !photoSearch && <Hero />}
           <div className="list-head">
             {!sidebarOpen && (
               <button type="button" className="sidebar-open" onClick={() => toggleSidebar(true)}>
@@ -235,7 +257,8 @@ export default function ItemListPage() {
                   )}
                 </p>
               )}
-              <h1 className="page-title">{title}</h1>
+              {/* 棚のときは上の帯が見出しの代わり(読み上げ用には残す) */}
+              <h1 className={shelfMode ? 'page-title visually-hidden' : 'page-title'}>{title}</h1>
             </div>
           </div>
 
@@ -279,7 +302,7 @@ export default function ItemListPage() {
 
           {error && <p className="error">{error}</p>}
           {!items && !error && <p className="muted">読み込み中…</p>}
-          {items && !error && items.length > 0 && <p className="muted result-count">{items.length}着</p>}
+          {!shelfMode && items && !error && items.length > 0 && <p className="muted result-count">{items.length}着</p>}
           {items && !error && items.length === 0 && (
             <div className="empty">
               <p>
@@ -289,14 +312,57 @@ export default function ItemListPage() {
               </p>
             </div>
           )}
-          <div className="grid">
-            {items?.map((item) => (
-              <ItemCard key={item.id} item={item} />
-            ))}
-          </div>
+          {shelfMode ? (
+            <div className="shelves">
+              {shelves.map(({ group: g, items: shelfItems, total }) => (
+                <section key={g.id} className="shelf" aria-labelledby={`shelf-${g.id}`}>
+                  <div className="shelf-head">
+                    <h2 id={`shelf-${g.id}`}>{g.label}</h2>
+                    <button type="button" className="shelf-more" onClick={() => showGroup(g.id)}>
+                      もっと見る({total}着)
+                    </button>
+                  </div>
+                  <div className="shelf-row">
+                    {shelfItems.map((item) => (
+                      <ItemCard key={item.id} item={item} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="grid">
+              {items?.map((item) => (
+                <ItemCard key={item.id} item={item} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </main>
+  )
+}
+
+// トップページの一番上の帯(何のアプリかを、最初に開いた人に伝える)
+function Hero() {
+  return (
+    <section className="hero" aria-label="flema について">
+      <h2 className="hero-title">
+        買う前に、
+        <br />
+        自分が着た雰囲気を確認できるフリマ
+      </h2>
+      <ul className="hero-points">
+        <li>
+          <span className="hero-mark">AI 試着</span>
+          モデルや自分の写真に、服を着せて見られます
+        </li>
+        <li>
+          <span className="hero-mark">サイズ</span>
+          実寸の目安から、自分に合うかを判定します
+        </li>
+      </ul>
+    </section>
   )
 }
 
