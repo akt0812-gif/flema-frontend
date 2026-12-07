@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { useCart } from '../cart'
@@ -13,7 +13,7 @@ import SizeSection from '../SizeSection'
 import TradeSection from '../TradeSection'
 import ReportSection from '../ReportSection'
 import TryOnModal from '../TryOnModal'
-import { findColor, findGender, findSub, kindLabel } from '../catalog'
+import { findColor, findCondition, findGender, findSub, kindLabel } from '../catalog'
 import ColorDot from '../ColorDot'
 import type { Item } from '../types'
 
@@ -23,6 +23,7 @@ export default function ItemDetailPage() {
   const { has, add } = useCart()
   const { has: isLiked, toggle } = useLikes()
   const location = useLocation()
+  const navigate = useNavigate()
   const [item, setItem] = useState<Item | null>(null)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
@@ -82,6 +83,19 @@ export default function ItemDetailPage() {
     } catch (e) {
       setCartError((e as Error).message)
     } finally {
+      setAdding(false)
+    }
+  }
+    // 削除する(売れた服のほかは、確認待ち・却下・取り下げ中でも消せる。元には戻せない)
+  const deleteItem = async () => {
+    if (!window.confirm('この出品を削除しますか?削除すると元に戻せません。')) return
+    setAdding(true)
+    setCartError('')
+    try {
+      await apiFetch(`/items/${item.id}/delete`, { method: 'POST' })
+      navigate('/mypage', { replace: true })
+    } catch (e) {
+      setCartError((e as Error).message)
       setAdding(false)
     }
   }
@@ -145,6 +159,9 @@ export default function ItemDetailPage() {
                 公開に戻す
               </button>
             )}
+                        <button type="button" className="btn btn-danger-text" onClick={deleteItem} disabled={adding}>
+              削除する
+            </button>
           </div>
         )}
       </div>
@@ -223,6 +240,14 @@ export default function ItemDetailPage() {
             <>
               <dt>対象</dt>
               <dd>{findGender(item.gender)?.label}</dd>
+            </>
+          )}
+                    <dt>サイズ</dt>
+          <dd>{item.size_label}</dd>
+          {findCondition(item.condition) && (
+            <>
+              <dt>状態</dt>
+              <dd>{findCondition(item.condition)?.label}</dd>
             </>
           )}
                     <dt>分類</dt>

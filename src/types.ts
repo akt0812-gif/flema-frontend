@@ -23,9 +23,10 @@ export type Item = {
   category: Category // tops / bottoms(試着・サイズで使う。小分類から決まる)
   subcategory: string // 小分類(knit・slacks など。catalog.ts)
   color: string // 色(black など。古い商品は "")
-    gender: string // mens / womens / unisex
+  gender: string // mens / womens / unisex
   price: number
   size_label: string
+  condition: string // 商品の状態(new・good など。catalog.ts の CONDITIONS。古い商品は "")
   brand: string | null
   // トップスの実寸
   length_cm: number | null

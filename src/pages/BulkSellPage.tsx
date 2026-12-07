@@ -5,7 +5,7 @@ import { storage } from '../firebase'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { toJpegBase64, toJpegBlob } from '../images'
-import { COLORS, GENDERS, GROUPS } from '../catalog'
+import { COLORS, CONDITIONS, GENDERS, GROUPS } from '../catalog'
 import ColorDot from '../ColorDot'
 import { SIZE_LABELS, type Item, type ListingDraft } from '../types'
 
@@ -28,6 +28,7 @@ type Row = {
   brand: string
   price: string
   size: string
+  condition: string
   showDescription: boolean
   item?: Item // 出品できた商品
 }
@@ -37,6 +38,7 @@ export default function BulkSellPage() {
   const { user } = useAuth()
   const [rows, setRows] = useState<Row[]>([])
   const [bulkSize, setBulkSize] = useState('')
+  const [bulkCondition, setBulkCondition] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState('')
   const rowsRef = useRef<Row[]>([])
@@ -101,6 +103,7 @@ export default function BulkSellPage() {
       brand: '',
       price: '',
       size: bulkSize,
+      condition: bulkCondition,
       showDescription: false,
     }))
     setRows((prev) => [...prev, ...added])
@@ -119,6 +122,11 @@ export default function BulkSellPage() {
     setBulkSize(size)
     setRows((prev) => prev.map((r) => (r.status === 'done' ? r : { ...r, size })))
   }
+    // 「まとめて状態」も同じように、まだ出品していない服すべてに入れる
+  const applyBulkCondition = (condition: string) => {
+    setBulkCondition(condition)
+    setRows((prev) => prev.map((r) => (r.status === 'done' ? r : { ...r, condition })))
+  }
 
   // 1着分の入力を確かめる(問題があればメッセージ)
   const checkRow = (r: Row) => {
@@ -128,6 +136,7 @@ export default function BulkSellPage() {
     if (!r.color) return '色を選んでください'
     if (!r.gender) return 'メンズ・レディースを選んでください'
     if (!r.size) return 'サイズを選んでください'
+    if (!r.condition) return '状態を選んでください'
     const p = Number(r.price)
     if (!Number.isInteger(p) || p < 300 || p > 9999999) return '価格は300〜9,999,999円で入力してください'
     return ''
@@ -169,6 +178,7 @@ export default function BulkSellPage() {
             gender: r.gender,
             price: Number(r.price),
             size_label: r.size,
+            condition: r.condition,
             brand: r.brand.trim() || null,
             image_url: imageUrl,
           }),
@@ -217,6 +227,17 @@ export default function BulkSellPage() {
             ))}
           </select>
         </label>
+                <label className="bulk-size">
+          まとめて状態
+          <select value={bulkCondition} onChange={(e) => applyBulkCondition(e.target.value)} disabled={posting}>
+            <option value="">選んでください</option>
+            {CONDITIONS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {rows.length > 0 && (
           <span className="muted bulk-count">
             {rows.length}着{draftingCount > 0 && `(AI が下書き中 ${draftingCount})`}
@@ -239,8 +260,8 @@ export default function BulkSellPage() {
 
       {rows.length > 0 && (
         <div className="bulk-foot">
-          <p className="fine-print">
-            AI の下書きは間違うこともあります。説明の「【状態】」の行は、分かる範囲で書きかえてください。出品のときも AI がチェックします。
+            <p className="fine-print">
+            AI の下書きは間違うこともあります。サイズと状態は、自分で確かめて選んでください。出品のときも AI がチェックします。
           </p>
           <button type="button" className="btn btn-primary" onClick={postAll} disabled={posting || readyCount === 0 || draftingCount > 0}>
             {posting ? '出品しています…' : draftingCount > 0 ? 'AI の下書きを待っています…' : `${readyCount}着をまとめて出品する`}
@@ -338,6 +359,14 @@ function BulkRow({
                 {SIZE_LABELS.map((s) => (
                   <option key={s} value={s}>
                     {s}
+                  </option>
+                ))}
+              </select>
+              <select value={r.condition} onChange={(e) => onChange({ condition: e.target.value })} aria-label="状態" disabled={!editable}>
+                <option value="">状態</option>
+                {CONDITIONS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
                   </option>
                 ))}
               </select>

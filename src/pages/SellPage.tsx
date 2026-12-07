@@ -5,7 +5,7 @@ import { storage } from '../firebase'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { toJpegBase64, toJpegBlob } from '../images'
-import { COLORS, GENDERS, GROUPS, findColor, findGender, findSub, kindLabel } from '../catalog'
+import { COLORS, CONDITIONS, GENDERS, GROUPS, findColor, findCondition, findGender, findSub, kindLabel } from '../catalog'
 import ColorDot from '../ColorDot'
 import { SIZE_LABELS, type Item, type ListingDraft } from '../types'
 
@@ -51,6 +51,7 @@ export default function SellPage({ editing }: { editing?: Item }) {
   const category = findSub(subcategory)?.group.category ?? ''
   const [price, setPrice] = useState(editing ? String(editing.price) : '')
   const [sizeLabel, setSizeLabel] = useState(editing?.size_label ?? '')
+  const [condition, setCondition] = useState(editing?.condition ?? '')
   const [brand, setBrand] = useState(editing?.brand ?? '')
   const initialMeasures = editing ? measuresOf(editing) : EMPTY_MEASURES
   const [showDetail, setShowDetail] = useState(Object.values(initialMeasures).some((v) => v !== ''))
@@ -133,6 +134,7 @@ export default function SellPage({ editing }: { editing?: Item }) {
     if (!findColor(color)) return setError('服の色を選んでください')
           if (!findGender(gender)) return setError('メンズ・レディース・男女兼用のどれかを選んでください')
     if (!sizeLabel) return setError('サイズを選んでください')
+    if (!findCondition(condition)) return setError('商品の状態を選んでください')
     const priceNum = Number(price)
     if (!Number.isInteger(priceNum) || priceNum < 300 || priceNum > 9999999) {
       return setError('価格は300〜9,999,999円で入力してください')
@@ -185,6 +187,7 @@ export default function SellPage({ editing }: { editing?: Item }) {
           gender,
           price: priceNum,
           size_label: sizeLabel,
+          condition,
           brand: brand.trim() || null,
           ...cm,
           image_url: imageUrl,
@@ -332,6 +335,18 @@ export default function SellPage({ editing }: { editing?: Item }) {
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
+        </label>
+                <label>
+          商品の状態
+          <select value={condition} onChange={(e) => setCondition(e.target.value)} required>
+            <option value="">選んでください</option>
+            {CONDITIONS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <span className="hint">汚れや傷がある場合は、場所を説明に書いておくと安心です</span>
         </label>
         <label>
           ブランド(任意)

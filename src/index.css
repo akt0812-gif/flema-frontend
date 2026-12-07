@@ -636,6 +636,19 @@ button:disabled { opacity: 0.45; cursor: default; }
 .notice-warn { background: #fff6e0; color: #7a5200; }
 .notice-danger { background: #fbe9ea; color: var(--danger); }
 .btn-danger { border-color: var(--danger); background: var(--danger); color: #fff; }
+/* 出品の「削除する」: 編集・取り下げの下に1行で、目立ちすぎない赤い文字 */
+.btn-danger-text { grid-column: 1 / -1; border-color: transparent; background: none; color: var(--danger); }
+.btn-danger-text:hover { border-color: var(--danger); }
+
+/* ---------- ログインのパスワード(表示・隠す) ---------- */
+.password-field { position: relative; }
+.password-field input { width: 100%; padding-right: 64px; }
+.password-toggle {
+  position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+  padding: 4px 10px; border: none; border-radius: 6px; background: none;
+  color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.password-toggle:hover { background: var(--bg); color: var(--ink); }
 .report-open { justify-self: start; margin-top: 8px; color: var(--muted); font-size: 0.85rem; }
 .report-done { margin: 8px 0 0; font-size: 0.85rem; }
 .report-form { margin-top: 8px; }

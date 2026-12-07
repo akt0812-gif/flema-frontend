@@ -40,7 +40,7 @@ export default function NotificationsPage() {
       {!list && !error && <p className="muted">読み込み中…</p>}
       {list && list.length === 0 && (
         <div className="empty">
-          <p>お知らせはまだありません。いいねした服が値下げされると、ここでお知らせします。</p>
+          <p>お知らせはまだありません。服が売れたときや、いいね・カートに入れた服が値下げされたときに、ここでお知らせします。</p>
         </div>
       )}
       {list?.map((n) => (

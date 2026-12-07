@@ -32,7 +32,19 @@ export const GROUPS: Group[] = [
       { id: 'down', label: 'ダウンジャケット' },
     ],
   },
-  {
+    {
+    id: 'onepiece',
+    label: 'ワンピース',
+    category: 'tops', // 試着・サイズでは「上に着る服」として扱う(着丈・身幅などで測れるため)
+    subs: [
+      { id: 'onepiece_shirt', label: 'シャツワンピース' },
+      { id: 'onepiece_knit', label: 'ニットワンピース' },
+      { id: 'onepiece_dress', label: 'ワンピース・ドレス' },
+      { id: 'allinone', label: 'サロペット・オールインワン' },
+    ],
+  },
+
+　{
     id: 'pants',
     label: 'パンツ',
     category: 'bottoms',
@@ -78,7 +90,19 @@ export const GENDERS = [
   { id: 'womens', label: 'レディース' },
   { id: 'unisex', label: '男女兼用' },
 ] as const
+// 商品の状態(メルカリと同じ6段階。上ほど状態が良い)。Go の catalog.go と同じ中身
+export const CONDITIONS = [
+  { id: 'new', label: '新品・未使用' },
+  { id: 'like_new', label: '未使用に近い' },
+  { id: 'good', label: '目立った傷や汚れなし' },
+  { id: 'fair', label: 'やや傷や汚れあり' },
+  { id: 'poor', label: '傷や汚れあり' },
+  { id: 'bad', label: '全体的に状態が悪い' },
+] as const
 
+export function findCondition(conditionId: string) {
+  return CONDITIONS.find((c) => c.id === conditionId) ?? null
+}
 export function findGender(genderId: string) {
   return GENDERS.find((g) => g.id === genderId) ?? null
 }

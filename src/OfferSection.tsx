@@ -195,7 +195,7 @@ function BuyerOffer({ item, offers, onChanged }: { item: Item; offers: Offer[]; 
             inputMode="numeric"
             min={minPrice}
             max={item.price - 1}
-            step={100}
+            step={1}
             value={price}
             onChange={(e) => {
               setPrice(e.target.value)

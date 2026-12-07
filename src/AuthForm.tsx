@@ -12,6 +12,7 @@ export default function AuthForm() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -55,17 +56,28 @@ export default function AuthForm() {
         メールアドレス
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
       </label>
-      <label>
-        パスワード(6文字以上)
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          required
-        />
-      </label>
-
+           <div className="field">
+        <label htmlFor="password">パスワード(6文字以上)</label>
+        <div className="password-field">
+          <input
+            id="password"
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            required
+          />
+          {/* 押すたびに、打った文字を見せる・隠すを切りかえる */}
+          <button
+            type="button"
+            className="password-toggle"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? '隠す' : '表示'}
+          </button>
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
 
       <button type="submit" className="btn btn-primary btn-block" disabled={loading}>

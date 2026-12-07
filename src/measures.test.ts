@@ -17,6 +17,7 @@ function makeItem(fields: Partial<Item>): Item {
     moderation_note: '',
     price: 3000,
     size_label: 'M',
+    condition: 'good',
     brand: null,
     length_cm: null,
     width_cm: null,
