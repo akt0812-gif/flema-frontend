@@ -41,8 +41,11 @@ export default function BulkSellPage() {
   const [bulkCondition, setBulkCondition] = useState('')
   const [posting, setPosting] = useState(false)
   const [error, setError] = useState('')
+  // 画面を離れるときに片付けるため、いちばん新しい rows を覚えておく
   const rowsRef = useRef<Row[]>([])
-  rowsRef.current = rows
+  useEffect(() => {
+    rowsRef.current = rows
+  }, [rows])
 
   // 1行だけ書きかえる
   const update = (key: string, changes: Partial<Row>) =>
@@ -51,17 +54,7 @@ export default function BulkSellPage() {
   // 画面を離れるときは、プレビュー用の URL を片付ける
   useEffect(() => () => rowsRef.current.forEach((r) => URL.revokeObjectURL(r.preview)), [])
 
-  // 「待ち」の写真を、同時に PARALLEL 枚まで AI に下書きしてもらう
-  useEffect(() => {
-    const drafting = rows.filter((r) => r.status === 'drafting').length
-    const next = rows.filter((r) => r.status === 'waiting').slice(0, PARALLEL - drafting)
-    next.forEach((row) => {
-      update(row.key, { status: 'drafting' })
-      draftRow(row)
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows])
-
+  // 1枚の写真を AI に送って、下書きを行に入れる
   const draftRow = async (row: Row) => {
     try {
       const image = await toJpegBase64(row.file)
@@ -82,6 +75,17 @@ export default function BulkSellPage() {
       update(row.key, { status: 'draft-error', message: (e as Error).message })
     }
   }
+
+  // 「待ち」の写真を、同時に PARALLEL 枚まで AI に下書きしてもらう
+  useEffect(() => {
+    const drafting = rows.filter((r) => r.status === 'drafting').length
+    const next = rows.filter((r) => r.status === 'waiting').slice(0, PARALLEL - drafting)
+    next.forEach((row) => {
+      update(row.key, { status: 'drafting' })
+      draftRow(row)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows])
 
   const handleFiles = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'))

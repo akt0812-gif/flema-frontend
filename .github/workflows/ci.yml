@@ -1,4 +1,4 @@
-# push や Pull Request のたびに、GitHub が自動でテストとビルド(型チェック)を動かす
+# push や Pull Request のたびに、GitHub が自動で書き方のチェック・テスト・ビルド(型チェック)を動かす
 name: ci
 
 on:
@@ -16,6 +16,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: 書き方のチェック(ESLint)
+        run: npm run lint
       - name: テスト
         run: npm test
       - name: ビルド(型チェック込み)

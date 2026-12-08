@@ -44,7 +44,7 @@ export const GROUPS: Group[] = [
     ],
   },
 
-　{
+  {
     id: 'pants',
     label: 'パンツ',
     category: 'bottoms',
