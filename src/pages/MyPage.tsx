@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import ItemCard from '../ItemCard'
-import ProfileEditor from '../ProfileEditor'
+import MyProfile from '../MyProfile'
 import type { Item, Offer, Thread } from '../types'
 
 type Tab = 'selling' | 'purchased' | 'liked' | 'threads'
@@ -36,14 +36,14 @@ export default function MyPage() {
   const tab: Tab = TABS.some(([key]) => key === tabParam) ? (tabParam as Tab) : 'selling'
   const [items, setItems] = useState<Item[] | null>(null)
   const [threads, setThreads] = useState<Thread[] | null>(null)
-    const [offers, setOffers] = useState<Offer[]>([]) // 自分の出品に届いた、返事待ちの値下げのお願い
+  const [offers, setOffers] = useState<Offer[]>([]) // 自分の出品に届いた、返事待ちの値下げのお願い
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
     const request =
       tab === 'threads'
-                ? Promise.all([apiFetch<Thread[]>('/me/threads'), apiFetch<Offer[]>('/me/offers')]).then(([data, received]) => {
+        ? Promise.all([apiFetch<Thread[]>('/me/threads'), apiFetch<Offer[]>('/me/offers')]).then(([data, received]) => {
             if (!cancelled) {
               setThreads(data)
               setOffers(received)
@@ -77,9 +77,8 @@ export default function MyPage() {
 
   return (
     <main className="container">
-      <h1 className="page-title">{profile ? `${profile.name} さんのマイページ` : 'マイページ'}</h1>
-
-      <ProfileEditor key={profile?.id ?? ''} />
+      {/* プロフィール(自己紹介・サイズの設定)。「プロフィールを編集」で直せる。key はログインする人が変わったら作り直すため */}
+      <MyProfile key={profile?.id ?? ''} />
 
       <div className="segmented" role="group" aria-label="表示する一覧" style={{ marginBottom: 28 }}>
         {TABS.map(([key, label]) => (
@@ -91,7 +90,7 @@ export default function MyPage() {
 
       {error && <p className="error">{error}</p>}
       {loading && <p className="muted">読み込み中…</p>}
-            {tab === 'threads' && offers.length > 0 && (
+      {tab === 'threads' && offers.length > 0 && (
         <div style={{ marginBottom: 28 }}>
           <h2 className="section-title" style={{ marginBottom: 8 }}>届いた値下げのお願い(返事待ち)</h2>
           {offers.map((o) => (

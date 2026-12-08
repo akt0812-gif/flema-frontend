@@ -8,7 +8,7 @@ import type { FitAdvice, Item, SizeEstimate } from './types'
 const VERDICT_LABELS = { small: '小さめ', just: 'ちょうどいい', large: '大きめ' } as const
 
 export default function SizeSection({ item }: { item: Item }) {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const location = useLocation()
   const hasSellerMeasures = sellerMeasures(item).length > 0
 
@@ -20,6 +20,15 @@ export default function SizeSection({ item }: { item: Item }) {
   const [usualSize, setUsualSize] = useState('M')
   const [preference, setPreference] = useState('regular')
   const [advice, setAdvice] = useState<FitAdvice | null>(null)
+
+  // マイページのサイズの設定があれば、最初から入れておく(この服だけ変えることもできる)
+  const hasBodyProfile = !!profile?.height_cm
+  useEffect(() => {
+    if (!profile) return
+    if (profile.height_cm) setHeight(String(profile.height_cm))
+    if (profile.usual_size) setUsualSize(profile.usual_size)
+    if (profile.fit_preference) setPreference(profile.fit_preference)
+  }, [profile])
   const [loadingAdvice, setLoadingAdvice] = useState(false)
   const [adviceError, setAdviceError] = useState('')
 
@@ -108,6 +117,16 @@ export default function SizeSection({ item }: { item: Item }) {
       {user && (
         <form onSubmit={handleAdvice} className="panel">
           <strong>自分に合うか AI に聞く</strong>
+          <p className="muted fit-profile-hint">
+            {hasBodyProfile ? (
+              <>マイページのサイズの設定を入れています。この服だけ着方を変えることもできます。</>
+            ) : (
+              <>
+                <Link to="/mypage" className="text-link">マイページ</Link>
+                で身長・サイズ・着方を登録すると、毎回入力しなくてすみます。
+              </>
+            )}
+          </p>
           <div className="field-row">
             <label className="field">
               身長(cm)
@@ -140,7 +159,7 @@ export default function SizeSection({ item }: { item: Item }) {
               <p>{advice.advice}</p>
             </div>
           )}
-          <p className="fine-print">入力した身長などは保存しません。</p>
+          <p className="fine-print">ここで変えた身長などは保存しません(いつもの設定はマイページで変えられます)。</p>
         </form>
       )}
     </section>

@@ -760,3 +760,13 @@ button:disabled { opacity: 0.45; cursor: default; }
   .nav-icon-label { display: none; }
   .nav-logout { font-size: 0.75rem; }
 }
+/* ---------- サイズの設定(マイページ)と、サイズ欄の案内 ---------- */
+.fit-profile-hint { margin: 0; font-size: 0.85rem; }
+.profile-editor input, .profile-editor select { background: var(--bg); }
+/* ---------- マイページのプロフィール(ふだんは表示、「プロフィールを編集」で直す) ---------- */
+.my-profile { display: grid; gap: 14px; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.my-profile .profile-head { margin: 0; }
+.my-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 0.85rem; }
+.my-profile-size { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 0.9rem; }
+.my-profile-size-label { font-weight: 700; }
+.my-profile-private { font-size: 0.78rem; }

@@ -3,7 +3,10 @@ export type AppUser = {
   name: string
   email: string
   bio: string // 自己紹介(出品者のページに出る)
- role: string // user / admin(管理者)
+  role: string // user / admin(管理者)
+  height_cm: number | null // 身長(マイページのサイズの設定)
+  usual_size: string // いつものサイズ(未設定なら "")
+  fit_preference: string // いつもの着方 tight / regular / loose(未設定なら "")
   created_at: string
 }
 
