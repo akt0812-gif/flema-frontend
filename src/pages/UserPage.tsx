@@ -49,7 +49,7 @@ export default function UserPage() {
         </div>
         {isMe && (
           <Link to="/mypage" className="btn btn-small">
-            自己紹介を編集する
+            プロフィールを編集する
           </Link>
         )}
       </div>
