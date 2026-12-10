@@ -44,6 +44,10 @@
 |---|---|
 | ![AI 試着](docs/screenshots/tryon.png) | ![コーデの試着](docs/screenshots/outfit.png) |
 
+| AI スタイリスト(ほしい服と予算を伝える) | AI が組んだ全身のコーデ(そのまま試着へ) |
+|---|---|
+| ![AI スタイリストの入力](docs/screenshots/stylist_form.png) | ![AI スタイリストの提案](docs/screenshots/stylist.png) |
+
 | サイズの目安と、自分に合うかの判定 | マイページ(プロフィールとサイズの設定) |
 |---|---|
 | ![サイズ](docs/screenshots/size.png) | ![マイページ](docs/screenshots/mypage.png) |
