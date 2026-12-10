@@ -31,7 +31,8 @@ export default function TryOnModal({
   const { user } = useAuth()
   const { has, add } = useCart()
   const { has: isLiked } = useLikes()
-  const [source, setSource] = useState<Source>('male')
+ // 最初に選んでおくモデル: レディースの服なら女性モデル、それ以外(メンズ・男女兼用)は男性モデル
+  const [source, setSource] = useState<Source>(item.gender === 'womens' ? 'female' : 'male')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [agreed, setAgreed] = useState(false)
