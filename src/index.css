@@ -708,7 +708,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .hero {
   /* 文章と写真を、帯の中で均等な間隔に並べる */
   display: grid; grid-template-columns: auto auto; justify-content: space-evenly; gap: 20px 40px; align-items: center;
-    margin-bottom: 28px; padding: 28px 32px; border-radius: var(--radius-l); background: var(--surface);
+  margin-bottom: 28px; padding: 28px 32px; border-radius: var(--radius-l); background: var(--surface);
 }
 .hero-text { display: grid; gap: 20px; }
 /* 試着の前と後の2枚 */
@@ -807,3 +807,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 760px) {
   .hero .hero-title { font-size: 1.5rem; }
 }
+/* 試着画面: 一緒に着る服の分類で絞り込むボタン(12/10) */
+.picker-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.picker-tabs button {
+  flex: 0 0 auto; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); color: var(--muted); font-size: 0.82rem; font-weight: 600; white-space: nowrap;
+}
+.picker-tabs button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }

@@ -115,6 +115,11 @@ export function findSub(subId: string) {
   return null
 }
 
+// 服が入る大分類(古い服で小分類がなければ、トップス/パンツに入れる)
+export function groupOf(item: Pick<Item, 'subcategory' | 'category'>) {
+  return findSub(item.subcategory)?.group.id ?? (item.category === 'bottoms' ? 'pants' : 'tops')
+}
+
 export function findGroup(groupId: string) {
   return GROUPS.find((g) => g.id === groupId) ?? null
 }

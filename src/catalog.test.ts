@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLORS, CONDITIONS, GROUPS, findCondition, findSub, kindLabel } from './catalog'
+import { COLORS, CONDITIONS, GROUPS, findCondition, findSub, groupOf, kindLabel } from './catalog'
 
 describe('catalog', () => {
   it('小分類と色の値が重なっていない', () => {
@@ -22,6 +22,12 @@ describe('catalog', () => {
     expect(new Set(CONDITIONS.map((c) => c.id)).size).toBe(CONDITIONS.length)
     expect(findCondition('good')?.label).toBe('目立った傷や汚れなし')
     expect(findCondition('')).toBeNull() // 古い商品
+  })
+
+  it('服が入る大分類', () => {
+    expect(groupOf({ subcategory: 'coat', category: 'tops' })).toBe('outer')
+    expect(groupOf({ subcategory: '', category: 'tops' })).toBe('tops') // 古い商品
+    expect(groupOf({ subcategory: '', category: 'bottoms' })).toBe('pants')
   })
 
   it('分類の名前', () => {

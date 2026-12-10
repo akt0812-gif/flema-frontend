@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from './api'
 import { useAuth } from './auth'
 import { useCart } from './cart'
+import { GROUPS, groupOf } from './catalog'
 import { toJpegBase64 } from './images'
 import { HeartIcon } from './ItemCard'
 import { useLikes } from './likes'
@@ -42,6 +43,7 @@ export default function TryOnModal({
   const [resultExtras, setResultExtras] = useState<Item[]>([])
   const [adding, setAdding] = useState(false)
   const [cartMessage, setCartMessage] = useState('')
+  const [tab, setTab] = useState('all') // 一緒に着る服の絞り込み: all / liked / 大分類の id
 
   // 一緒に着られる服(販売中で、この服以外)を読む
   useEffect(() => {
@@ -181,10 +183,21 @@ export default function TryOnModal({
     }
   }
 
-  // いいねした服を先頭に(それ以外は新しい順のまま)
-  const sortedCandidates = candidates
-    ? [...candidates].sort((a, b) => Number(isLiked(b.id)) - Number(isLiked(a.id)))
-    : null
+  // 並べる順番: いいねした服が先頭。いま見ている服と同じ分類(アウターならアウター)は後ろに回す
+  const itemGroup = groupOf(item)
+  const rank = (c: Item) => (isLiked(c.id) ? 0 : 2) + (groupOf(c) === itemGroup ? 1 : 0)
+  const sortedCandidates = candidates ? [...candidates].sort((a, b) => rank(a) - rank(b)) : null
+
+  // 絞り込みのボタン(服が1着もない分類は出さない)
+  const likedCount = candidates?.filter((c) => isLiked(c.id)).length ?? 0
+  const tabs = [
+    { id: 'all', label: 'すべて' },
+    ...(likedCount > 0 ? [{ id: 'liked', label: `いいね ${likedCount}` }] : []),
+    ...GROUPS.filter((g) => candidates?.some((c) => groupOf(c) === g.id)).map((g) => ({ id: g.id, label: g.label })),
+  ]
+  const shownCandidates = (sortedCandidates ?? []).filter(
+    (c) => tab === 'all' || (tab === 'liked' ? isLiked(c.id) : groupOf(c) === tab),
+  )
 
   const names = [item, ...extras].map((g) => `「${g.title}」`).join('と')
 
@@ -228,39 +241,48 @@ export default function TryOnModal({
         )}
 
         <div className="field">
-          <span>一緒に着る服(2着まで・任意。いいねした服が先頭)</span>
+          <span>一緒に着る服(2着まで・任意)</span>
           {sortedCandidates === null ? (
             <span className="hint">読み込み中…</span>
           ) : sortedCandidates.length === 0 ? (
             <span className="hint">組み合わせられる服は、まだありません</span>
           ) : (
-            <div className="picker" role="group" aria-label="一緒に着る服">
-              <button type="button" className="pick" aria-pressed={extras.length === 0} disabled={loading} onClick={clearExtras}>
-                <span className="pick-none">なし</span>
-                <span className="pick-title">この服だけ</span>
-              </button>
-              {sortedCandidates.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className="pick"
-                  aria-pressed={extras.some((e) => e.id === c.id)}
-                  disabled={loading}
-                  onClick={() => toggleExtra(c)}
-                  title={`${c.title} ¥${c.price.toLocaleString()}`}
-                >
-                  <img src={c.image_url} alt="" />
-                  <span className="pick-title">
-                    {isLiked(c.id) && (
-                      <span className="pick-liked" aria-label="いいね済み">
-                        <HeartIcon filled />{' '}
-                      </span>
-                    )}
-                    {c.title}
-                  </span>
+            <>
+              <div className="picker-tabs" role="group" aria-label="一緒に着る服の分類">
+                {tabs.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="picker" role="group" aria-label="一緒に着る服">
+                <button type="button" className="pick" aria-pressed={extras.length === 0} disabled={loading} onClick={clearExtras}>
+                  <span className="pick-none">なし</span>
+                  <span className="pick-title">この服だけ</span>
                 </button>
-              ))}
-            </div>
+                {shownCandidates.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="pick"
+                    aria-pressed={extras.some((e) => e.id === c.id)}
+                    disabled={loading}
+                    onClick={() => toggleExtra(c)}
+                    title={`${c.title} ¥${c.price.toLocaleString()}`}
+                  >
+                    <img src={c.image_url} alt="" />
+                    <span className="pick-title">
+                      {isLiked(c.id) && (
+                        <span className="pick-liked" aria-label="いいね済み">
+                          <HeartIcon filled />{' '}
+                        </span>
+                      )}
+                      {c.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
           )}
         </div>
 

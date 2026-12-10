@@ -2,7 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AiSearch from '../AiSearch'
 import { apiFetch } from '../api'
-import { GROUPS, findGroup, findSub } from '../catalog'
+import { GROUPS, findGroup, findSub, groupOf } from '../catalog'
 import ColorFilter from '../ColorFilter'
 import ItemCard from '../ItemCard'
 import PhotoSearchResults from '../PhotoSearchResults'
@@ -30,11 +30,6 @@ const SIDEBAR_KEY = 'flema.sidebar'
 
 // トップページの棚に、1つの分類から出す服の数(横にスクロールして見られる)
 const SHELF_SIZE = 12
-
-// 服が入る大分類(古い服で小分類がなければ、トップス/パンツに入れる)
-function groupOf(item: Item) {
-  return findSub(item.subcategory)?.group.id ?? (item.category === 'bottoms' ? 'pants' : 'tops')
-}
 
 // 左の分類を出しておくか(パソコンでは前回のまま。スマホでは最初は隠す)
 function initialSidebarOpen() {
