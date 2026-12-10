@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
+import { findSub } from './catalog'
 import { useLikes } from './likes'
-import type { Item } from './types'
+import { CATEGORY_LABELS, type Item } from './types'
 
-// 商品カード(写真の左下に値段、右下にいいねの数、売り切れなら左上に SOLD)
+// 商品カード(写真の下に、分類といいねの数・商品名・値段とサイズ。売り切れなら写真の左上に SOLD)
 export default function ItemCard({ item }: { item: Item }) {
   const { has } = useLikes()
   const liked = has(item.id)
@@ -15,15 +16,21 @@ export default function ItemCard({ item }: { item: Item }) {
                         {item.status === 'hidden' && <span className="hidden-tag">取り下げ中</span>}
         {item.status === 'pending' && <span className="hidden-tag">確認待ち</span>}
         {item.status === 'rejected' && <span className="hidden-tag is-rejected">却下</span>}
-        <span className="price-tag">¥{item.price.toLocaleString()}</span>
+      </div>
+      <div className="card-meta">
+        <span className="card-kind">{findSub(item.subcategory)?.sub.label ?? CATEGORY_LABELS[item.category]}</span>
         {(item.like_count > 0 || liked) && (
-          <span className={liked ? 'like-tag is-liked' : 'like-tag'} aria-label={`いいね ${item.like_count}件`}>
+          <span className={liked ? 'card-likes is-liked' : 'card-likes'} aria-label={`いいね ${item.like_count}件`}>
             <HeartIcon filled={liked} />
             {item.like_count}
           </span>
         )}
       </div>
       <div className="card-title">{item.title}</div>
+      <div className="card-foot">
+        <span className="card-price">¥{item.price.toLocaleString()}</span>
+        <span className="card-size">{item.size_label}サイズ</span>
+      </div>
     </Link>
   )
 }

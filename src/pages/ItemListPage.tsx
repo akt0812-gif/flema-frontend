@@ -388,7 +388,11 @@ function Hero({ tryOnLink }: { tryOnLink?: string }) {
           <br />
           買う前に。
         </h2>
-        <p className="hero-lead">AI で試着して、自分に似合う一着を。</p>
+        <p className="hero-lead">
+          気になる服を、自分の写真で試着。
+          <br />
+          AI で見つける、あなたに似合うコーディネート。
+        </p>
         {tryOnLink && (
           <Link to={tryOnLink} className="btn btn-primary hero-cta">
             AI 試着を体験する

@@ -137,8 +137,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* ---------- 商品カード ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; }
-.card { display: grid; align-content: start; gap: 8px; }
-.card-photo { position: relative; overflow: hidden; border-radius: var(--radius-m); background: var(--surface); }
+.card { display: grid; align-content: start; gap: 4px; }
+.card-photo { position: relative; overflow: hidden; margin-bottom: 4px; border-radius: var(--radius-m); background: var(--surface); }
 .card-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; }
 .card-title {
   display: -webkit-box;
@@ -149,18 +149,6 @@ button:disabled { opacity: 0.45; cursor: default; }
   -webkit-box-orient: vertical;
 }
 .card:hover .card-title { text-decoration: underline; text-underline-offset: 3px; }
-.price-tag {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(29, 29, 31, 0.78);
-  color: #fff;
-  font-size: 0.9rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .sold-corner {
   position: absolute;
   top: 0;
@@ -348,23 +336,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .combo-line { display: flex; justify-content: space-between; gap: 12px; }
 /* ---------- いいね ---------- */
 .heart { flex-shrink: 0; }
-/* 一覧のカード: 写真の右下にいいねの数 */
-.like-tag {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--ink);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.like-tag.is-liked .heart { color: var(--accent); }
 /* 商品詳細: 値段の右にいいねのボタン */
 .price-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .like-button {
@@ -850,3 +821,24 @@ button:disabled { opacity: 0.45; cursor: default; }
 .stylist-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
 .stylist-segmented { flex-wrap: wrap; }
 .stylist-total { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+/* 商品カードの写真の下: 分類といいねの数 / 商品名 / 値段とサイズ(12/10) */
+.card-meta, .card-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.card-kind { overflow: hidden; color: var(--muted); font-size: 0.76rem; white-space: nowrap; text-overflow: ellipsis; }
+.card-likes { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; color: var(--muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.card-likes.is-liked .heart { color: var(--accent); }
+.card-price { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.card-size { flex-shrink: 0; color: var(--muted); font-size: 0.76rem; }
+/* 商品名が1行でも2行分の高さを取り、横に並んだカードの値段の位置をそろえる */
+.card-title { min-height: calc(1.45em * 2); }
+/* スクロールしたとき、ヘッダーの後ろの文字が透けて読めないように、すりガラスのようにぼかす */
+.header { -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); }
+
+/* トップの帯: 写真を少し大きく、文章は左に寄せる(12/10) */
+.hero { justify-content: space-between; padding: 22px 48px 22px 56px; }
+.hero-demo img { width: 152px; height: 228px; }
+.hero-lead { line-height: 1.7; }
+.ai-ask { margin-bottom: 6px; }
+@media (max-width: 760px) {
+  .hero { padding: 20px; }
+  .hero-demo img { width: 120px; height: 180px; }
+}
