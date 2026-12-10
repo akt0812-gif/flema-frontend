@@ -816,4 +816,18 @@ button:disabled { opacity: 0.45; cursor: default; }
 .picker-tabs button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
 /* 名前で探して0件のとき、AI に聞くボタンを出す(12/10) */
 .empty { display: grid; gap: 12px; justify-items: center; }
-.empty-ai { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }
+.empty-ai { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }/* ポップアップの上(タイトルと×)も固定する。外側の余白(24px)の分だけ上げて、画面の一番上に付ける(12/10) */
+.modal-head {
+  position: sticky; top: -24px; z-index: 1;
+  margin: calc(var(--modal-pad) * -1) calc(var(--modal-pad) * -1) 0;
+  padding: var(--modal-pad) var(--modal-pad) 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--bg);
+}
+/* 実寸を「項目名」と「寸法」のマスで並べる(12/10) */
+.measure-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0; }
+.measure-list > div { padding: 8px 10px; border-radius: var(--radius-s); background: var(--surface); }
+.panel .measure-list > div { background: var(--bg); }
+.measure-list dt { color: var(--muted); font-size: 0.78rem; }
+.measure-list dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }

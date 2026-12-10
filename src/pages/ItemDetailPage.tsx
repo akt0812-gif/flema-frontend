@@ -5,7 +5,8 @@ import { useAuth } from '../auth'
 import { useCart } from '../cart'
 import { HeartIcon, SoldCorner } from '../ItemCard'
 import { useLikes } from '../likes'
-import { formatMeasure, sellerMeasures } from '../measures'
+import MeasureList from '../MeasureList'
+import { sellerMeasures } from '../measures'
 import MessageSection from '../MessageSection'
 import OfferSection from '../OfferSection'
 import OutfitSection from '../OutfitSection'
@@ -234,9 +235,7 @@ export default function ItemDetailPage() {
         </div>
 
         <dl className="spec">
-          <dt>サイズ</dt>
-          <dd>{item.size_label}</dd>
-                    {findGender(item.gender) && (
+          {findGender(item.gender) && (
             <>
               <dt>対象</dt>
               <dd>{findGender(item.gender)?.label}</dd>
@@ -276,7 +275,9 @@ export default function ItemDetailPage() {
           {measures.length > 0 && (
             <>
               <dt>実寸</dt>
-              <dd>{measures.map((m) => formatMeasure(m)).join(' / ')}</dd>
+              <dd>
+                <MeasureList measures={measures} />
+              </dd>
             </>
           )}
           <dt>出品者</dt>

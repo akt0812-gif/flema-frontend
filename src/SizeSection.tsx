@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { apiFetch } from './api'
 import { useAuth } from './auth'
-import { formatMeasure, sellerMeasures } from './measures'
+import MeasureList from './MeasureList'
+import { sellerMeasures } from './measures'
 import type { FitAdvice, Item, SizeEstimate } from './types'
 
 const VERDICT_LABELS = { small: '小さめ', just: 'ちょうどいい', large: '大きめ' } as const
@@ -97,7 +98,7 @@ export default function SizeSection({ item }: { item: Item }) {
         (estimate ? (
           <div className="panel">
             <span className="ai-badge">AI による目安</span>
-            <p>{estimate.measures.map((m) => formatMeasure(m, true)).join(' / ')}</p>
+            <MeasureList measures={estimate.measures} approx />
             <p className="muted">{estimate.note}</p>
             <p className="fine-print">写真・サイズ表記・ブランドから AI が推定した目安です。実際の寸法とは違うことがあります。</p>
           </div>

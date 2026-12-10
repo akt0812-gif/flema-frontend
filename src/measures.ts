@@ -23,8 +23,13 @@ export function sellerMeasures(item: Item): Measure[] {
   return list
 }
 
+// 寸法だけを「70〜80cm」「約68cm」のように書く
+export function formatCm(m: Measure, approx = false): string {
+  const p = approx ? '約' : ''
+  return m.max_cm ? `${p}${m.cm}〜${m.max_cm}cm` : `${p}${m.cm}cm`
+}
+
 // 「ウエスト周り 70〜80cm」「着丈 約68cm」のように書く
 export function formatMeasure(m: Measure, approx = false): string {
-  const p = approx ? '約' : ''
-  return m.max_cm ? `${m.label} ${p}${m.cm}〜${m.max_cm}cm` : `${m.label} ${p}${m.cm}cm`
+  return `${m.label} ${formatCm(m, approx)}`
 }

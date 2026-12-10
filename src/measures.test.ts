@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMeasure, sellerMeasures } from './measures'
+import { formatCm, formatMeasure, sellerMeasures } from './measures'
 import type { Item } from './types'
 
 // テスト用の商品(実寸はすべて空。テストごとに必要なところだけ入れる)
@@ -71,5 +71,10 @@ describe('formatMeasure', () => {
 
   it('AI の目安は「約」を付ける', () => {
     expect(formatMeasure({ label: '着丈', cm: 68 }, true)).toBe('着丈 約68cm')
+  })
+
+  it('寸法だけを書く', () => {
+    expect(formatCm({ label: '着丈', cm: 68 }, true)).toBe('約68cm')
+    expect(formatCm({ label: 'ウエスト周り', cm: 70, max_cm: 80 })).toBe('70〜80cm')
   })
 })
