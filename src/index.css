@@ -679,25 +679,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* ---------- トップページ: 上の帯と、分類ごとの棚(12/8) ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.hero {
-  /* 文章と写真を、帯の中で均等な間隔に並べる */
-  display: grid; grid-template-columns: auto auto; justify-content: space-evenly; gap: 20px 40px; align-items: center;
-  margin-bottom: 28px; padding: 28px 32px; border-radius: var(--radius-l); background: var(--surface);
-}
-.hero-text { display: grid; gap: 20px; }
 /* 試着の前と後の2枚 */
-.hero-demo { display: flex; align-items: center; gap: 12px; }
-.hero-demo figure { display: grid; gap: 6px; margin: 0; }
-.hero-demo img { width: 130px; height: 195px; border-radius: var(--radius-m); background: var(--bg); object-fit: cover; }
-.hero-demo figcaption { color: var(--muted); font-size: 0.8rem; text-align: center; }
-.hero-arrow { color: var(--ai); font-size: 1.4rem; font-weight: 700; }
-.hero-title { margin: 0; font-size: 1.55rem; line-height: 1.45; letter-spacing: 0.01em; }
-.hero-points { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
-.hero-points li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-.hero-mark {
-  justify-self: start; padding: 2px 10px; border-radius: 999px;
-  background: var(--ai); color: #fff; font-size: 0.78rem; font-weight: 700; white-space: nowrap;
-}
 
 .shelves { display: grid; gap: 40px; margin-top: 8px; }
 .shelf { display: grid; gap: 14px; }
@@ -713,15 +695,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .shelf-row > .card { scroll-snap-align: start; }
 
 @media (max-width: 1000px) {
-  .hero { grid-template-columns: minmax(0, 1fr); }
-  .hero-demo { justify-content: center; }
   .shelf-row { grid-auto-columns: calc((100% - 3 * 14px) / 4); }
 }
 @media (max-width: 760px) {
-  .hero { grid-template-columns: minmax(0, 1fr); padding: 20px; }
-  .hero-title { font-size: 1.2rem; }
-  .hero-demo { justify-content: center; }
-  .hero-demo img { width: 104px; height: 156px; }
   .shelf-row { grid-auto-columns: 40%; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -806,14 +782,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .ai-ask-chip { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 0.85rem; cursor: pointer; }
 .ai-ask-chip:hover { border-color: var(--ai); color: var(--ai); }
 
-/* トップの帯: アイボリーの地に、2行の大きい見出しと、AI 試着を体験するボタン(12/10) */
-.hero { background: var(--ivory); }
-.hero .hero-title { font-size: 2.4rem; line-height: 1.3; letter-spacing: 0.04em; }
-.hero-lead { margin: -8px 0 0; color: var(--muted); font-size: 0.95rem; }
-.hero-cta { justify-self: start; padding: 12px 22px; }
-@media (max-width: 760px) {
-  .hero .hero-title { font-size: 1.8rem; }
-}
 /* AI スタイリスト(12/10) */
 .ai-ask-stylist { border-color: var(--ai); background: var(--ai); color: #fff; font-weight: 700; }
 .ai-ask-stylist:hover { color: #fff; opacity: 0.9; }
@@ -833,12 +801,40 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* スクロールしたとき、ヘッダーの後ろの文字が透けて読めないように、すりガラスのようにぼかす */
 .header { -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); }
 
-/* トップの帯: 写真を少し大きく、文章は左に寄せる(12/10) */
-.hero { justify-content: space-between; padding: 22px 48px 22px 56px; }
-.hero-demo img { width: 152px; height: 228px; }
-.hero-lead { line-height: 1.7; }
-.ai-ask { margin-bottom: 6px; }
+.ai-ask { margin-bottom: 14px; }
+/* AI の例のすぐ下は、見出しの余白をなくして、絞り込み欄との間を詰める(「分類」ボタンがあるスマホは除く) */
+.ai-ask + .list-head:not(:has(button)) { margin-bottom: 0; }
+/* ---------- トップの帯(12/10 作り直し): 左に文章、右端に試着の前と後の写真を、帯の高さいっぱいに ---------- */
+.hero {
+  /* 右の写真は帯の幅の 44%(420px まで)。左の文章のかたまりは、残りの幅の真ん中に置く */
+  display: grid; grid-template-columns: minmax(0, 1fr) min(44%, 420px); align-items: stretch;
+  margin-bottom: 20px; overflow: hidden; border-radius: var(--radius-l); background: var(--ivory);
+}
+.hero-text { display: grid; align-content: center; justify-items: start; justify-self: center; gap: 12px; padding: 24px 32px; }
+.hero-title { margin: 0; font-size: 2rem; line-height: 1.3; letter-spacing: 0.04em; white-space: nowrap; }
+.hero-lead { margin: 0; color: var(--muted); font-size: 0.95rem; word-break: auto-phrase; /* 日本語を、言葉の切れ目で折り返す */ }
+.hero-cta { margin-top: 4px; padding: 10px 20px; }
+.hero-demo { position: relative; display: flex; gap: 3px; min-height: 210px; }
+.hero-demo figure { position: relative; flex: 1; min-width: 0; margin: 0; }
+/* 写真は、帯の高さ(文章の高さで決まる)いっぱいに広げて切り抜く */
+.hero-demo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+/* BEFORE / AFTER は、写真の左下に小さく重ねる */
+.hero-demo figcaption {
+  position: absolute; left: 10px; bottom: 10px; padding: 2px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9); color: var(--ink); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+}
+/* 2枚の写真の境目に、白い丸の矢印 */
+.hero-arrow {
+  position: absolute; top: 50%; left: 50%; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 50%; background: var(--bg); color: var(--ai); font-size: 1.1rem; font-weight: 700;
+  transform: translate(-50%, -50%); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
 @media (max-width: 760px) {
-  .hero { padding: 20px; }
-  .hero-demo img { width: 120px; height: 180px; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-text { padding: 20px; }
+  .hero-title { font-size: 1.5rem; }
+  .hero-demo { min-height: 170px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .hero-title { font-size: 1.6rem; }
 }

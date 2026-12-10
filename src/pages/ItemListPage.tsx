@@ -25,7 +25,8 @@ const GENDER_TABS = [
   ['womens', 'レディース'],
 ] as const
 
-// URL に残す条件(?q=&gender=&group=&sub=&color=&size=&min_price=&max_price=&on_sale=1&sort=)
+// URL に残す条件(?q=&gender=&group=&sub=&color=&size=&min_price=&max_price=&on_sale=0&sort=)
+// 「販売中のみ」は最初からオン。売り切れも見たい人だけ外す(そのときだけ URL に on_sale=0 がつく)
 // 「条件をクリア」で消すのは、上の横並びの条件だけ(左の分類は残す)
 const FILTER_KEYS = ['color', 'size', 'min_price', 'max_price', 'on_sale', 'sort'] as const
 
@@ -65,13 +66,15 @@ export default function ItemListPage() {
   const size = params.get('size') ?? ''
   const minPrice = params.get('min_price') ?? ''
   const maxPrice = params.get('max_price') ?? ''
-  const onSale = params.get('on_sale') === '1'
+  const onSale = params.get('on_sale') !== '0'
   const sort = params.get('sort') ?? ''
   const ai = params.get('ai') ?? '' // ヘッダーの「AI に聞く」で頼んだ言葉
 
   // 一覧を取るときは、AI の頼み(?ai=)は送らない
   const listParams = new URLSearchParams(params)
   listParams.delete('ai')
+  listParams.delete('on_sale')
+  if (onSale) listParams.set('on_sale', '1') // Go には「販売中だけ」のときに on_sale=1 を送る
   const queryString = listParams.toString()
 
   const [items, setItems] = useState<Item[] | null>(null)
@@ -307,7 +310,7 @@ export default function ItemListPage() {
             </div>
 
             <label className="filter-check">
-              <input type="checkbox" checked={onSale} onChange={(e) => setParam('on_sale', e.target.checked ? '1' : '')} />
+              <input type="checkbox" checked={onSale} onChange={(e) => setParam('on_sale', e.target.checked ? '' : '0')} />
               販売中のみ
             </label>
 
@@ -383,16 +386,8 @@ function Hero({ tryOnLink }: { tryOnLink?: string }) {
   return (
     <section className="hero" aria-label="MIRRA について">
       <div className="hero-text">
-        <h2 className="hero-title">
-          似合うを、
-          <br />
-          買う前に。
-        </h2>
-        <p className="hero-lead">
-          気になる服を、自分の写真で試着。
-          <br />
-          AI で見つける、あなたに似合うコーディネート。
-        </p>
+        <h2 className="hero-title">似合うを、買う前に。</h2>
+        <p className="hero-lead">自分の写真で AI 試着。あなたに似合う一着を。</p>
         {tryOnLink && (
           <Link to={tryOnLink} className="btn btn-primary hero-cta">
             AI 試着を体験する
@@ -402,7 +397,7 @@ function Hero({ tryOnLink }: { tryOnLink?: string }) {
       <div className="hero-demo">
         <figure>
           <img src="/hero/before.jpg" alt="試着の前: 紺の T シャツとデニムのモデル" width={360} height={540} />
-          <figcaption>モデルの写真</figcaption>
+          <figcaption>BEFORE</figcaption>
         </figure>
         <span className="hero-arrow" aria-hidden="true">→</span>
         <figure>
@@ -412,7 +407,7 @@ function Hero({ tryOnLink }: { tryOnLink?: string }) {
             width={360}
             height={540}
           />
-          <figcaption>AI で3着を試着</figcaption>
+          <figcaption>AFTER</figcaption>
         </figure>
       </div>
     </section>
