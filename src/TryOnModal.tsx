@@ -162,7 +162,10 @@ export default function TryOnModal({
   const outfit = [item, ...resultExtras]
   const total = outfit.reduce((sum, g) => sum + g.price, 0)
   const addable = outfit.filter((g) => g.status === 'on_sale' && g.seller_id !== user?.uid && !has(g.id))
+  const addableTotal = addable.reduce((sum, g) => sum + g.price, 0)
   const allInCart = outfit.every((g) => g.seller_id === user?.uid || has(g.id))
+  // 組み合わせで試着したときだけ、カートに入れるボタンを出す
+  const showCart = !!result && resultExtras.length > 0
 
   const handleAddOutfit = async () => {
     setAdding(true)
@@ -282,7 +285,7 @@ export default function TryOnModal({
           </figure>
         </div>
 
-        {result && resultExtras.length > 0 && (
+        {showCart && (
           <div className="combo">
             {outfit.map((g) => (
               <div key={g.id} className="combo-line">
@@ -300,26 +303,36 @@ export default function TryOnModal({
               <span>この組み合わせで</span>
               <span>¥{total.toLocaleString()}</span>
             </div>
-            {cartMessage || allInCart ? (
-              <p style={{ margin: 0 }}>
-                {cartMessage || 'この組み合わせは、すべてカートに入っています'}。
-                <Link to="/cart" className="text-link" onClick={onClose}>カートを見る</Link>
-              </p>
-            ) : (
-              addable.length > 0 && (
-                <button type="button" className="btn btn-primary" onClick={handleAddOutfit} disabled={adding}>
-                  {adding ? 'カートに入れています…' : 'この組み合わせをカートに入れる'}
-                </button>
-              )
-            )}
           </div>
         )}
 
-        {error && <p className="error">{error}</p>}
         <p className="fine-print">AI が作ったイメージです。実際のサイズ感や色とは違うことがあります。</p>
-        <button type="button" className="btn btn-ai-solid btn-block" onClick={handleStart} disabled={!canStart}>
-          {loading ? '試着イメージを作っています…' : result ? 'もう一度作る' : '試着する'}
-        </button>
+
+        {/* 下に固定するボタン。スクロールしても、いつでも押せる(12/10) */}
+        <div className="modal-footer">
+          {error && <p className="error">{error}</p>}
+          {showCart && (cartMessage || allInCart) && (
+            <p style={{ margin: 0 }}>
+              {cartMessage || 'この組み合わせは、すべてカートに入っています'}。
+              <Link to="/cart" className="text-link" onClick={onClose}>カートを見る</Link>
+            </p>
+          )}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className={showCart ? 'btn' : 'btn btn-ai-solid btn-block'}
+              onClick={handleStart}
+              disabled={!canStart}
+            >
+              {loading ? '試着イメージを作っています…' : result ? 'もう一度作る' : '試着する'}
+            </button>
+            {showCart && !cartMessage && !allInCart && addable.length > 0 && (
+              <button type="button" className="btn btn-primary" onClick={handleAddOutfit} disabled={adding}>
+                {adding ? 'カートに入れています…' : `この組み合わせをカートに入れる ¥${addableTotal.toLocaleString()}`}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

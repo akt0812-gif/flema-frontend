@@ -344,24 +344,39 @@ export default function ItemListPage() {
 }
 
 // トップページの一番上の帯(何のアプリかを、最初に開いた人に伝える)
+// 右の2枚は、モデルの写真(前)と、出品中の服を AI で着せた画像(後)
 function Hero() {
   return (
     <section className="hero" aria-label="MIRRA について">
-      <h2 className="hero-title">
-        買う前に、
-        <br />
-        自分が着た雰囲気を確認できるフリマ
-      </h2>
-      <ul className="hero-points">
-        <li>
-          <span className="hero-mark">AI 試着</span>
-          モデルや自分の写真に、服を着せて見られます
-        </li>
-        <li>
-          <span className="hero-mark">サイズ</span>
-          実寸の目安から、自分に合うかを判定します
-        </li>
-      </ul>
+      <div className="hero-text">
+        <h2 className="hero-title">似合うを、買う前に。</h2>
+        <ul className="hero-points">
+          <li>
+            <span className="hero-mark">AI 試着</span>
+            出品中の服を、モデルや自分の写真で試着できます
+          </li>
+          <li>
+            <span className="hero-mark">サイズ</span>
+            実寸の目安から、自分に合うかを判定します
+          </li>
+        </ul>
+      </div>
+      <div className="hero-demo">
+        <figure>
+          <img src="/hero/before.jpg" alt="試着の前: 紺の T シャツとデニムのモデル" width={360} height={540} />
+          <figcaption>モデルの写真</figcaption>
+        </figure>
+        <span className="hero-arrow" aria-hidden="true">→</span>
+        <figure>
+          <img
+            src="/hero/after.jpg"
+            alt="AI で試着したあと: 黒のジャケット、生成りのニット、グレーのスラックス"
+            width={360}
+            height={540}
+          />
+          <figcaption>AI で3着を試着</figcaption>
+        </figure>
+      </div>
     </section>
   )
 }

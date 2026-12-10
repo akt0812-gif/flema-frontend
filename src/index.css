@@ -706,9 +706,17 @@ button:disabled { opacity: 0.45; cursor: default; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .hero {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 40px; align-items: center;
-  margin-bottom: 28px; padding: 28px 32px; border-radius: var(--radius-l); background: var(--surface);
+  /* 文章と写真を、帯の中で均等な間隔に並べる */
+  display: grid; grid-template-columns: auto auto; justify-content: space-evenly; gap: 20px 40px; align-items: center;
+    margin-bottom: 28px; padding: 28px 32px; border-radius: var(--radius-l); background: var(--surface);
 }
+.hero-text { display: grid; gap: 20px; }
+/* 試着の前と後の2枚 */
+.hero-demo { display: flex; align-items: center; gap: 12px; }
+.hero-demo figure { display: grid; gap: 6px; margin: 0; }
+.hero-demo img { width: 130px; height: 195px; border-radius: var(--radius-m); background: var(--bg); object-fit: cover; }
+.hero-demo figcaption { color: var(--muted); font-size: 0.8rem; text-align: center; }
+.hero-arrow { color: var(--ai); font-size: 1.4rem; font-weight: 700; }
 .hero-title { margin: 0; font-size: 1.55rem; line-height: 1.45; letter-spacing: 0.01em; }
 .hero-points { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 .hero-points li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: baseline; }
@@ -732,11 +740,14 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 @media (max-width: 1000px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-demo { justify-content: center; }
   .shelf-row { grid-auto-columns: calc((100% - 3 * 14px) / 4); }
 }
 @media (max-width: 760px) {
-  .hero { padding: 20px; }
+  .hero { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .hero-title { font-size: 1.2rem; }
+  .hero-demo { justify-content: center; }
+  .hero-demo img { width: 104px; height: 156px; }
   .shelf-row { grid-auto-columns: 40%; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -770,3 +781,29 @@ button:disabled { opacity: 0.45; cursor: default; }
 .my-profile-size { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 0.9rem; }
 .my-profile-size-label { font-weight: 700; }
 .my-profile-private { font-size: 0.78rem; }
+/* ---------- 試着のボタンを、ポップアップの下に固定する(12/10) ---------- */
+.modal { --modal-pad: 24px; }
+.modal-footer {
+  /* 外側の余白(24px)の分だけ下げて、画面の一番下にぴったり付ける */
+  position: sticky; bottom: -24px; z-index: 1;
+  display: grid; gap: 10px;
+  margin: 0 calc(var(--modal-pad) * -1) calc(var(--modal-pad) * -1);
+  padding: 14px var(--modal-pad) var(--modal-pad);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-l) var(--radius-l);
+  background: var(--bg);
+}
+.modal-actions { display: flex; gap: 10px; }
+.modal-actions .btn { flex: 1 1 0; padding: 14px 12px; font-size: 1rem; }
+.modal-actions .btn-primary { flex-grow: 2; }
+@media (max-width: 760px) {
+  .modal { --modal-pad: 18px; }
+  /* スマホは縦に並べて、カートのボタンを上に */
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { flex: none; padding: 12px; font-size: 0.95rem; }
+}
+/* トップの帯の見出しを短くした(12/10) */
+.hero .hero-title { font-size: 2rem; letter-spacing: 0.04em; }
+@media (max-width: 760px) {
+  .hero .hero-title { font-size: 1.5rem; }
+}
