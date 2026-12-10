@@ -843,3 +843,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 760px) {
   .hero .hero-title { font-size: 1.8rem; }
 }
+/* AI スタイリスト(12/10) */
+.ai-ask-stylist { border-color: var(--ai); background: var(--ai); color: #fff; font-weight: 700; }
+.ai-ask-stylist:hover { color: #fff; opacity: 0.9; }
+.stylist-form { display: grid; gap: 14px; }
+.stylist-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
+.stylist-segmented { flex-wrap: wrap; }
+.stylist-total { font-size: 1.05rem; font-variant-numeric: tabular-nums; }

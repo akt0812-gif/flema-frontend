@@ -100,6 +100,14 @@ export type OutfitSuggestion = {
 
 export type OutfitStyle = 'auto' | 'clean' | 'casual'
 
+// AI スタイリストが組んだ全身コーデ(2〜3着)
+export type StylistOutfit = {
+  title: string
+  reason: string
+  items: Item[]
+  total: number // 合計金額
+}
+
 
 export type OfferStatus = 'pending' | 'accepted' | 'declined' | 'canceled'
 
