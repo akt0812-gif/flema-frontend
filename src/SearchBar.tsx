@@ -11,7 +11,8 @@ export default function SearchBar() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [q, setQ] = useState(params.get('q') ?? params.get('ai') ?? '')
+  const urlQ = params.get('q') ?? params.get('ai') ?? '' // いまの URL で探している言葉
+  const [q, setQ] = useState(urlQ)
   const [focused, setFocused] = useState(false)
   const [listening, setListening] = useState(false)
   const [micError, setMicError] = useState('')
@@ -20,6 +21,11 @@ export default function SearchBar() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [photo, setPhoto] = useState<File | null>(null) // 写真で探すときに選んだ写真
   const canSpeak = speechAvailable()
+
+    // URL が変わったら、入力欄もそれに合わせる(ロゴでトップに戻ったら空にする、戻るボタンで前の言葉に戻す)
+  useEffect(() => {
+    setQ(urlQ)
+  }, [urlQ])
 
   // 画面を離れるときは、聞き取りを止める
   useEffect(() => () => recognitionRef.current?.stop(), [])
