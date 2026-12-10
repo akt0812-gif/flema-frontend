@@ -5,7 +5,10 @@
   --ink: #1d1d1f;
   --muted: #6e6e73;
   --line: #e3e3e8;
-  --accent: #e8383d;
+  --ivory: #f3f1ed; /* トップの帯の地の色 */
+  --primary: #1d1d1f; /* 押してほしいボタン(購入・カート・出品など)は黒 */
+  --primary-hover: #3a3a3c;
+  --accent: #e8383d; /* 赤は目を引くところだけ: SOLD・いいね・お知らせ */
   --accent-hover: #cf2b30;
   --ai: #5856d6;
   --ai-soft: #efeffd;
@@ -68,8 +71,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   transition: background-color 0.15s, border-color 0.15s;
 }
 .btn:hover:not(:disabled) { background: var(--surface); }
-.btn-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
-.btn-primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
+.btn-primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); }
 .btn-ai { border-color: var(--ai-soft); background: var(--ai-soft); color: var(--ai); }
 .btn-ai:hover:not(:disabled) { border-color: #e4e4fb; background: #e4e4fb; }
 .btn-ai-solid { border-color: var(--ai); background: var(--ai); color: #fff; }
@@ -481,9 +484,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .category-tree { display: grid; gap: 2px; }
 .tree-all, .tree-group-button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 8px; border: none; border-radius: var(--radius-s); background: none; color: var(--ink); font: inherit; font-size: 0.95rem; font-weight: 700; text-align: left; cursor: pointer; }
 .tree-all:hover, .tree-group-button:hover { background: var(--surface); }
-.tree-all[aria-current='true'], .tree-group-button[aria-current='true'] { color: var(--accent); }
+.tree-all[aria-current='true'], .tree-group-button[aria-current='true'] { background: var(--surface); }
 .tree-group-text { display: grid; gap: 1px; }
-.tree-picked { color: var(--accent); font-size: 0.78rem; font-weight: 600; }
+.tree-picked { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
 .chevron { flex-shrink: 0; color: var(--muted); transition: transform 0.15s; }
 
 /* 小分類の欄(パソコンでは右に出る) */
@@ -492,11 +495,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .tree-flyout-panel { display: grid; gap: 2px; width: 280px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--bg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
 .tree-flyout-all { margin-bottom: 4px; padding: 9px 10px; border: none; border-bottom: 1px solid var(--line); border-radius: var(--radius-s) var(--radius-s) 0 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 700; text-align: left; cursor: pointer; }
 .tree-flyout-all:hover { background: var(--surface); }
-.tree-flyout-all[aria-current='true'] { color: var(--accent); }
+.tree-flyout-all[aria-current='true'] { background: var(--surface); }
 .tree-subs { display: grid; margin: 0; padding: 0; list-style: none; }
 .tree-subs button { width: 100%; padding: 8px 10px; border: none; border-radius: var(--radius-s); background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .tree-subs button:hover { background: var(--surface); }
-.tree-subs button[aria-current='true'] { color: var(--accent); font-weight: 700; }
+.tree-subs button[aria-current='true'] { background: var(--surface); font-weight: 700; }
 /* マウスがあるパソコン: カーソルを合わせる(キーボードなら選ぶ)と開く */
 @media (hover: hover) and (min-width: 761px) {
   .tree-group:hover .tree-flyout, .tree-group:has(:focus-visible) .tree-flyout { display: block; }
@@ -611,8 +614,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .trade-dot { position: relative; z-index: 1; width: 16px; height: 16px; border: 2px solid var(--line); border-radius: 50%; background: var(--bg); }
 .trade-steps li.is-done { color: var(--ink); }
 .trade-steps li.is-done .trade-dot { border-color: var(--ink); background: var(--ink); }
-.trade-steps li.is-current { color: var(--accent); }
-.trade-steps li.is-current .trade-dot { border-color: var(--accent); }
+.trade-steps li.is-current { color: var(--primary); }
+.trade-steps li.is-current .trade-dot { border-color: var(--primary); }
 .trade-complete { font-weight: 700; }
 
 /* 評価 */
@@ -802,11 +805,6 @@ button:disabled { opacity: 0.45; cursor: default; }
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions .btn { flex: none; padding: 12px; font-size: 0.95rem; }
 }
-/* トップの帯の見出しを短くした(12/10) */
-.hero .hero-title { font-size: 2rem; letter-spacing: 0.04em; }
-@media (max-width: 760px) {
-  .hero .hero-title { font-size: 1.5rem; }
-}
 /* 試着画面: 一緒に着る服の分類で絞り込むボタン(12/10) */
 .picker-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .picker-tabs button {
@@ -831,3 +829,17 @@ button:disabled { opacity: 0.45; cursor: default; }
 .panel .measure-list > div { background: var(--bg); }
 .measure-list dt { color: var(--muted); font-size: 0.78rem; }
 .measure-list dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* トップページの帯の下の「AI で探す」の例(12/10) */
+.ai-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 28px; }
+.ai-ask-label { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; color: var(--ai); font-size: 0.9rem; font-weight: 700; }
+.ai-ask-chip { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 0.85rem; cursor: pointer; }
+.ai-ask-chip:hover { border-color: var(--ai); color: var(--ai); }
+
+/* トップの帯: アイボリーの地に、2行の大きい見出しと、AI 試着を体験するボタン(12/10) */
+.hero { background: var(--ivory); }
+.hero .hero-title { font-size: 2.4rem; line-height: 1.3; letter-spacing: 0.04em; }
+.hero-lead { margin: -8px 0 0; color: var(--muted); font-size: 0.95rem; }
+.hero-cta { justify-self: start; padding: 12px 22px; }
+@media (max-width: 760px) {
+  .hero .hero-title { font-size: 1.8rem; }
+}

@@ -20,7 +20,7 @@ import type { Item } from '../types'
 
 export default function ItemDetailPage() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, checking } = useAuth()
   const { has, add } = useCart()
   const { has: isLiked, toggle } = useLikes()
   const location = useLocation()
@@ -46,6 +46,30 @@ export default function ItemDetailPage() {
       cancelled = true
     }
   }, [id])
+
+  // トップの「AI 試着を体験する」から来たとき(?tryon=1)は、試着の画面を開いておく。
+  // ?with=id,id があれば、その服(販売中のものだけ)を一緒に着る服として選んでおく
+  // (ログインしていなければ、ログインのあとでここに戻ってくる)
+  const tryOnParams = new URLSearchParams(location.search)
+  const wantsTryOn = tryOnParams.get('tryon') === '1'
+  const withIds = tryOnParams.get('with') ?? ''
+  useEffect(() => {
+    if (!wantsTryOn || !item || checking) return
+    if (!user) {
+      navigate('/login', { replace: true, state: { from: location.pathname + location.search } })
+      return
+    }
+    let cancelled = false
+    const ids = withIds.split(',').filter((x) => x && x !== item.id).slice(0, 2)
+    Promise.all(ids.map((x) => apiFetch<Item>(`/items/${x}`).catch(() => null))).then((found) => {
+      if (cancelled) return
+      setTryOnExtras(found.filter((g): g is Item => !!g && g.status === 'on_sale'))
+      navigate(location.pathname, { replace: true }) // ?tryon=1 を消す(閉じたあとに、また開かないように)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [wantsTryOn, withIds, item, checking, user, navigate, location.pathname, location.search])
 
   if (error) return <p className="container error">{error}</p>
   if (!item) return <p className="container muted">読み込み中…</p>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import AiAsk from '../AiAsk'
 import AiSearch from '../AiSearch'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
@@ -32,6 +33,12 @@ const SIDEBAR_KEY = 'flema.sidebar'
 
 // トップページの棚に、1つの分類から出す服の数(横にスクロールして見られる)
 const SHELF_SIZE = 12
+
+// トップの帯の「試着後」の写真と同じコーデ(本番の商品の ID)。main の商品ページで、extras を一緒に着る服に選んで試着画面を開く
+const HERO_OUTFIT = {
+  main: '01M98EN39G55H4RBC2P6SSWWFR', // ZARA ブラック スエード調 ジップブルゾン
+  extras: ['01M8RGAJHZA8YJ2YEE2JTJSMW8', '01M8RFKY6TP0E204F2W92751N5'], // ニット、セミワイドタックスラックス
+}
 
 // 左の分類を出しておくか(パソコンでは前回のまま。スマホでは最初は隠す)
 function initialSidebarOpen() {
@@ -153,6 +160,15 @@ export default function ItemListPage() {
     return { group: g, items: all.slice(0, SHELF_SIZE), total: all.length }
   }).filter((s) => s.total > 0) // 服が1着もない分類は出さない
 
+  // トップの「AI 試着を体験する」の行き先: 帯の写真と同じコーデ(3着を選んだ状態で試着画面を開く)。
+  // その服が売れた・一覧にないとき(手元の DB など)は、販売中のアウターでいちばん新しいもの(なければ販売中の服)を開く
+  const heroOutfitOnSale = items?.some((it) => it.id === HERO_OUTFIT.main && it.status === 'on_sale')
+  const demoItem =
+    items?.find((it) => it.status === 'on_sale' && groupOf(it) === 'outer') ?? items?.find((it) => it.status === 'on_sale')
+  const tryOnLink = heroOutfitOnSale
+    ? `/items/${HERO_OUTFIT.main}?tryon=1&with=${HERO_OUTFIT.extras.join(',')}`
+    : demoItem && `/items/${demoItem.id}?tryon=1`
+
   // 「もっと見る」: その分類の一覧に切りかえて、ページの上に戻る
   const showGroup = (groupId: string) => {
     pickCategory(groupId, '')
@@ -238,7 +254,12 @@ export default function ItemListPage() {
         )}
 
         <div className="list-main">
-          {shelfMode && !ai && !photoSearch && <Hero />}
+          {shelfMode && !ai && !photoSearch && (
+            <>
+              <Hero tryOnLink={tryOnLink} />
+              <AiAsk />
+            </>
+          )}
           <div className="list-head">
             {!sidebarOpen && (
               <button type="button" className="sidebar-open" onClick={() => toggleSidebar(true)}>
@@ -358,21 +379,21 @@ export default function ItemListPage() {
 
 // トップページの一番上の帯(何のアプリかを、最初に開いた人に伝える)
 // 右の2枚は、モデルの写真(前)と、出品中の服を AI で着せた画像(後)
-function Hero() {
+function Hero({ tryOnLink }: { tryOnLink?: string }) {
   return (
     <section className="hero" aria-label="MIRRA について">
       <div className="hero-text">
-        <h2 className="hero-title">似合うを、買う前に。</h2>
-        <ul className="hero-points">
-          <li>
-            <span className="hero-mark">AI 試着</span>
-            出品中の服を、モデルや自分の写真で試着できます
-          </li>
-          <li>
-            <span className="hero-mark">サイズ</span>
-            実寸の目安から、自分に合うかを判定します
-          </li>
-        </ul>
+        <h2 className="hero-title">
+          似合うを、
+          <br />
+          買う前に。
+        </h2>
+        <p className="hero-lead">AI で試着して、自分に似合う一着を。</p>
+        {tryOnLink && (
+          <Link to={tryOnLink} className="btn btn-primary hero-cta">
+            AI 試着を体験する
+          </Link>
+        )}
       </div>
       <div className="hero-demo">
         <figure>
