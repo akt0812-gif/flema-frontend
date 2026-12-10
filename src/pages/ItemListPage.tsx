@@ -2,10 +2,12 @@ import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import AiSearch from '../AiSearch'
 import { apiFetch } from '../api'
+import { useAuth } from '../auth'
 import { GROUPS, findGroup, findSub, groupOf } from '../catalog'
 import ColorFilter from '../ColorFilter'
 import ItemCard from '../ItemCard'
 import PhotoSearchResults from '../PhotoSearchResults'
+import { SparkleIcon } from '../SearchBar'
 import { SIZE_LABELS, type Item, type PhotoSearch } from '../types'
 
 const SORTS = [
@@ -45,6 +47,7 @@ export default function ItemListPage() {
   const [params, setParams] = useSearchParams()
     const location = useLocation()
   const navigate = useNavigate()
+  const { user } = useAuth()
   // 写真で探した結果(ヘッダーのカメラから、ページの移動に持たせて渡される)
   const photoSearch = (location.state as { photoSearch?: PhotoSearch } | null)?.photoSearch
   const q = params.get('q') ?? ''
@@ -126,6 +129,13 @@ export default function ItemListPage() {
 
   const hasFilter = FILTER_KEYS.some((k) => params.has(k))
   const clearFilters = () => setParamsWith(Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])))
+
+  // 名前で探して0件のとき、同じ言葉を AI に聞く(「黒いトップス」のような頼み方は AI のほうが得意)
+  const askAiInstead = () => {
+    const to = `/?ai=${encodeURIComponent(q)}`
+    if (user) navigate(to)
+    else navigate('/login', { state: { from: to } })
+  }
 
   // AI の結果を閉じる(URL から ?ai= を消す)
   const closeAi = () => setParam('ai', '')
@@ -305,6 +315,14 @@ export default function ItemListPage() {
                   ? '条件に合う服は見つかりませんでした。分類や条件を変えてみてください。'
                   : 'まだ出品がありません。右上の「出品」から最初の1着を出品できます。'}
               </p>
+              {q && (
+                <>
+                  <p>「黒いトップス」のように色や種類を組み合わせた頼み方は、AI に聞くと探せます。</p>
+                  <button type="button" className="btn btn-ai-solid empty-ai" onClick={askAiInstead}>
+                    <SparkleIcon />「{q}」を AI に聞く
+                  </button>
+                </>
+              )}
             </div>
           )}
           {shelfMode ? (
